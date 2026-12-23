@@ -52,7 +52,7 @@ async function processAnalyticsSyncJob(job: Job<AnalyticsSyncJobData>): Promise<
           reach: snapshot.reach,
           impressions: snapshot.impressions,
           likes: snapshot.likes,
-          comments: snapshot.comments,
+          comments: snapshot.comments,    
           shares: snapshot.shares,
           saves: snapshot.saves,
           clicks: snapshot.clicks,
