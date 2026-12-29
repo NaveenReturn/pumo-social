@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { useCallback, useEffect, useState } from 'react';
+=======
+import { useEffect, useState } from 'react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { CheckCircle2, XCircle, MessageSquare } from 'lucide-react';
 import type { ApprovalItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -22,6 +26,7 @@ export function ApprovalsPage({
   const [rejectTarget, setRejectTarget] = useState<ApprovalItem | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
+<<<<<<< HEAD
   const load = useCallback(async () => {
     const qs = selectedClientId ? `?clientId=${encodeURIComponent(selectedClientId)}&limit=50` : '?limit=50';
     const res = await apiRequest<ApprovalItem[]>(`/approvals${qs}`);
@@ -34,6 +39,17 @@ export function ApprovalsPage({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+=======
+  async function load() {
+    const qs = selectedClientId ? `?clientId=${encodeURIComponent(selectedClientId)}&limit=50` : '?limit=50';
+    const res = await apiRequest<ApprovalItem[]>(`/approvals${qs}`);
+    setApprovals(res.data);
+  }
+
+  useEffect(() => {
+    load();
+  }, [selectedClientId]);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   async function handleApprove(item: ApprovalItem) {
     try {
@@ -44,8 +60,13 @@ export function ApprovalsPage({
       notify('Post approved!');
       await load();
       onApprovalsChanged();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to approve post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -64,8 +85,13 @@ export function ApprovalsPage({
       setRejectReason('');
       await load();
       onApprovalsChanged();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to reject post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 

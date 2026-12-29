@@ -278,8 +278,11 @@ model Client {
   clientCode             String   @unique @map("client_code") @db.VarChar(32)
   name                   String   @db.VarChar(150)
   slug                   String   @unique @db.VarChar(150)
+<<<<<<< HEAD
   city                   String?  @db.VarChar(100)
   country                String?  @db.VarChar(100)
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   industry               String?  @db.VarChar(100)
   website                String?  @db.VarChar(300)
   logoUrl                String?  @map("logo_url") @db.VarChar(500)

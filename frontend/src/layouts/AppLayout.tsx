@@ -11,7 +11,10 @@ import {
   BarChart3,
   Shield,
   Bell,
+<<<<<<< HEAD
   MessageSquareText,
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   LogOut,
   Menu,
   X,
@@ -20,17 +23,27 @@ import {
   CheckCheck,
 } from 'lucide-react';
 import type { ClientItem, NavPage, NotificationItem } from '../types';
+<<<<<<< HEAD
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 import { HintAbbr } from '../components/HintAbbr';
 import { getBranchLocation, getBranchOptionLabel } from '../utils/branchLocation';
+=======
+import { DEMO_ACCOUNTS, useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { apiRequest } from '../services/api';
+import { HintAbbr } from '../components/HintAbbr';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
 interface AppLayoutProps {
   page: NavPage;
   onNavigate: (page: NavPage) => void;
   clients: ClientItem[];
+<<<<<<< HEAD
   clientsLoading: boolean;
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   selectedClientId: string;
   onSelectClient: (clientId: string) => void;
   pendingApprovalsCount: number;
@@ -38,6 +51,7 @@ interface AppLayoutProps {
 }
 
 const PAGE_TITLES: Record<NavPage, { title: string; subtitle: string }> = {
+<<<<<<< HEAD
   dashboard: { title: 'Agency Command Center', subtitle: 'Overview of branches, accounts, and automated publishing pipelines' },
   inbox: { title: 'Unified Inbox', subtitle: 'Manage Facebook and Instagram messages, comments, and post replies across branches' },
   clients: { title: 'Branch Management', subtitle: 'Manage branch workspaces, approvals, and team access' },
@@ -48,6 +62,17 @@ const PAGE_TITLES: Record<NavPage, { title: string; subtitle: string }> = {
   calendar: { title: 'Content Calendar', subtitle: 'Monthly, weekly, and daily publishing schedule' },
   approvals: { title: 'Approval Workflow', subtitle: 'Internal manager and branch sign-off queue with audit trail' },
   analytics: { title: 'Analytics & Reports', subtitle: 'Branch-wise performance insights with CSV & PDF exports' },
+=======
+  dashboard: { title: 'Agency Command Center', subtitle: 'Overview of clients, accounts, and automated publishing pipelines' },
+  clients: { title: 'Client Management', subtitle: 'Manage agency client workspaces, approvals, and team access' },
+  accounts: { title: 'Social Media Accounts', subtitle: 'Official OAuth connections for Facebook Pages, Instagram & LinkedIn' },
+  composer: { title: 'Post Composer', subtitle: 'Craft multi-platform posts with live previews, validation & AI' },
+  posts: { title: 'Posts & Queue', subtitle: 'Track drafts, scheduled jobs, published results, and retries' },
+  media: { title: 'Media Library', subtitle: 'Organize reusable campaign images & videos across client folders' },
+  calendar: { title: 'Content Calendar', subtitle: 'Monthly, weekly, and daily publishing schedule' },
+  approvals: { title: 'Approval Workflow', subtitle: 'Internal manager and client sign-off queue with audit trail' },
+  analytics: { title: 'Analytics & Reports', subtitle: 'Client-wise performance insights with CSV & PDF exports' },
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   admin: { title: 'Admin Panel', subtitle: 'Users, RBAC permissions, BullMQ queues, integrations & audit logs' },
 };
 
@@ -55,18 +80,26 @@ export function AppLayout({
   page,
   onNavigate,
   clients,
+<<<<<<< HEAD
   clientsLoading,
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   selectedClientId,
   onSelectClient,
   pendingApprovalsCount,
   children,
 }: AppLayoutProps) {
+<<<<<<< HEAD
   const { user, health, logout, can } = useAuth();
+=======
+  const { user, health, login, logout, can } = useAuth();
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const { notify } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+<<<<<<< HEAD
   const [countryFilter, setCountryFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('');
 
@@ -85,6 +118,21 @@ export function AppLayout({
     return () => {
       active = false;
     };
+=======
+
+  async function loadNotifications() {
+    try {
+      const res = await apiRequest<NotificationItem[]>('/notifications?limit=12');
+      setNotifications(res.data || []);
+      setUnreadCount(res.meta?.unreadCount || 0);
+    } catch {
+      // silent
+    }
+  }
+
+  useEffect(() => {
+    loadNotifications();
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   }, [user?.id, page]);
 
   async function markAllRead() {
@@ -102,16 +150,26 @@ export function AppLayout({
     badge?: number;
     hidden?: boolean;
   }> = [
+<<<<<<< HEAD
     { key: 'dashboard', label: 'Dashboard', hint: 'Overview of branches, connected accounts, post counts, charts, and recent activity', icon: LayoutDashboard },
     { key: 'inbox', label: 'Inbox', hint: 'Review and reply to Facebook Messenger, Instagram direct messages, comments, and post replies across branches', icon: MessageSquareText },
+=======
+    { key: 'dashboard', label: 'Dashboard', hint: 'Overview of clients, connected accounts, post counts, charts, and recent activity', icon: LayoutDashboard },
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     { key: 'composer', label: 'Create Post', hint: 'Compose multi-platform posts with live preview, media library, and AI assistant', icon: PenSquare, hidden: !can('posts:create') },
     { key: 'calendar', label: 'Content Calendar', hint: 'View, filter, reschedule, and cancel posts across monthly, weekly, and daily calendars', icon: CalendarDays },
     { key: 'posts', label: 'Posts & Queue', hint: 'Manage drafts, scheduled posts, publishing logs, and retry failed destinations', icon: FileText },
     { key: 'approvals', label: 'Approvals', hint: 'Review, approve, or reject posts submitted by content creators before scheduling', icon: CheckSquare, badge: pendingApprovalsCount },
     { key: 'media', label: 'Media Library', hint: 'Upload, organize in folders, preview, rename, and reuse images and videos', icon: FolderKanban },
+<<<<<<< HEAD
     { key: 'clients', label: 'Branches', hint: 'Manage branch workspaces and team member assignments', icon: Users },
     { key: 'accounts', label: 'Social Accounts', hint: 'Connect/disconnect Facebook Pages and Instagram Professional accounts via Meta API', icon: Share2 },
     { key: 'analytics', label: 'Analytics & Reports', hint: 'View branch-wise reach, impressions, engagement charts and export CSV/PDF reports', icon: BarChart3 },
+=======
+    { key: 'clients', label: 'Clients', hint: 'Add, edit, deactivate agency clients and manage team member assignments', icon: Users },
+    { key: 'accounts', label: 'Social Accounts', hint: 'Connect/disconnect Facebook Pages, Instagram Professional, and LinkedIn Pages via OAuth', icon: Share2 },
+    { key: 'analytics', label: 'Analytics & Reports', hint: 'View client-wise reach, impressions, engagement charts and export CSV/PDF reports', icon: BarChart3 },
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     {
       key: 'admin',
       label: 'Admin Panel',
@@ -194,9 +252,48 @@ export function AppLayout({
           })}
       </nav>
 
+<<<<<<< HEAD
       {/* User Info + Sign Out */}
       <div className="border-t border-white/10 px-4 py-3">
         <div className="flex items-center justify-between rounded-xl bg-white/5 px-2.5 py-2">
+=======
+      {/* Demo Role Switcher */}
+      <div className="border-t border-white/10 px-4 py-3">
+        <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <HintAbbr title="Role-Based Access Control — switch between agency roles to test isolated permissions" dotted>
+            Switch Demo Role (RBAC)
+          </HintAbbr>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {DEMO_ACCOUNTS.map((acc) => {
+            const isCurrent = user?.email === acc.email;
+            return (
+              <HintAbbr
+                key={acc.email}
+                title={`Switch session to ${acc.label} (${acc.role}) to preview their allowed permissions and client access`}
+              >
+                <button
+                  onClick={() =>
+                    login(acc.email, acc.password).then(() =>
+                      notify(`Switched role to ${acc.label}`, 'info')
+                    )
+                  }
+                  className={`w-full truncate rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition ${
+                    isCurrent
+                      ? 'border-indigo-400 bg-indigo-500/20 text-white'
+                      : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
+                  }`}
+                >
+                  {acc.label.split(' ')[0]}
+                </button>
+              </HintAbbr>
+            );
+          })}
+        </div>
+
+        {/* User Info + Sign Out */}
+        <div className="mt-3 flex items-center justify-between rounded-xl bg-white/5 px-2.5 py-2">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-white">
               {user?.firstName} {user?.lastName}
@@ -217,6 +314,7 @@ export function AppLayout({
   );
 
   const meta = PAGE_TITLES[page];
+<<<<<<< HEAD
   const branchLocations = clients.flatMap((branch) => {
     const location = getBranchLocation(branch);
     return location ? [{ branch, ...location }] : [];
@@ -245,6 +343,8 @@ export function AppLayout({
       (!cityFilter || location.city === cityFilter)
     );
   });
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -262,9 +362,14 @@ export function AppLayout({
       {/* Main Column */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
+<<<<<<< HEAD
         <header className="sticky top-0 z-30 flex flex-col gap-2 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-sm lg:px-7">
           <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
+=======
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-sm lg:px-7">
+          <div className="flex items-center gap-3">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             <button
               onClick={() => setMobileOpen(true)}
               className="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-50 lg:hidden"
@@ -277,6 +382,7 @@ export function AppLayout({
             </div>
           </div>
 
+<<<<<<< HEAD
             <div className="flex items-center gap-2.5">
             {/* Live Health Indicator */}
             <HintAbbr
@@ -286,6 +392,30 @@ export function AppLayout({
                   : 'Live connection status of MySQL database (permanent source of truth) and Redis (BullMQ job queue)'
               }
             >
+=======
+          <div className="flex items-center gap-2.5">
+            {/* Global Client Scope Filter */}
+            <HintAbbr title="Filter all dashboards, posts, calendar, and analytics by a specific agency client workspace">
+              <div className="hidden items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 sm:flex">
+                <Building2 className="h-3.5 w-3.5 text-slate-400" />
+                <select
+                  value={selectedClientId}
+                  onChange={(e) => onSelectClient(e.target.value)}
+                  className="bg-transparent text-xs font-semibold text-slate-700 focus:outline-none"
+                >
+                  <option value="">All Clients ({clients.length})</option>
+                  {clients.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} ({c.clientCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </HintAbbr>
+
+            {/* Live Health Indicator */}
+            <HintAbbr title="Live connection status of MySQL database (permanent source of truth) and Redis (BullMQ job queue)">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               <div
                 className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${
                   health?.ok
@@ -296,6 +426,7 @@ export function AppLayout({
                 <span
                   className={`h-2 w-2 rounded-full ${health?.ok ? 'bg-emerald-500' : 'bg-rose-500'}`}
                 />
+<<<<<<< HEAD
                 {health?.ok
                   ? health.redis
                     ? 'MySQL + Redis Live'
@@ -303,6 +434,9 @@ export function AppLayout({
                   : health?.mysql
                     ? 'Redis Offline'
                     : 'Backend Offline'}
+=======
+                {health?.ok ? 'MySQL + Redis Live' : 'Demo Mode Active'}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               </div>
             </HintAbbr>
 
@@ -361,6 +495,7 @@ export function AppLayout({
               )}
             </div>
           </div>
+<<<<<<< HEAD
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-2">
@@ -483,6 +618,8 @@ export function AppLayout({
               )}
             </HintAbbr>
           </div>
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
         </header>
 
         {/* Page Container */}

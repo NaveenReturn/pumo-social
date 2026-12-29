@@ -1,6 +1,10 @@
 import { Queue } from 'bullmq';
 import { JobStatus } from '@prisma/client';
+<<<<<<< HEAD
 import { createBullMQConnection, isRedisEnabled } from '../config/redis';
+=======
+import { createBullMQConnection } from '../config/redis';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
 import { QUEUE_NAMES } from './queueNames';
@@ -13,6 +17,7 @@ export interface PublishJobData {
   idempotencyKey: string;
 }
 
+<<<<<<< HEAD
 export const publishQueue: Queue<PublishJobData> | null = isRedisEnabled
   ? new Queue<PublishJobData>(QUEUE_NAMES.POST_PUBLISHING, {
       connection: createBullMQConnection(),
@@ -27,6 +32,20 @@ export const publishQueue: Queue<PublishJobData> | null = isRedisEnabled
       },
     })
   : null;
+=======
+export const publishQueue = new Queue<PublishJobData>(QUEUE_NAMES.POST_PUBLISHING, {
+  connection: createBullMQConnection(),
+  defaultJobOptions: {
+    attempts: 5,
+    backoff: {
+      type: 'exponential',
+      delay: 30_000,
+    },
+    removeOnComplete: { count: 1000, age: 7 * 24 * 3600 },
+    removeOnFail: { count: 2000, age: 30 * 24 * 3600 },
+  },
+});
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
 export async function enqueuePublishDestinationJob(params: {
   postId: string;
@@ -75,6 +94,7 @@ export async function enqueuePublishDestinationJob(params: {
     },
   });
 
+<<<<<<< HEAD
   if (!publishQueue) {
     logger.warn(
       { scheduledJobId: dbJob.id },
@@ -83,6 +103,8 @@ export async function enqueuePublishDestinationJob(params: {
     return dbJob;
   }
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   try {
     await publishQueue.add(
       'publish-destination',
@@ -116,7 +138,10 @@ export async function enqueuePublishDestinationJob(params: {
 }
 
 export async function cancelBullMQJobById(bullmqJobId: string): Promise<void> {
+<<<<<<< HEAD
   if (!publishQueue) return;
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   try {
     const job = await publishQueue.getJob(bullmqJobId);
     if (job) {

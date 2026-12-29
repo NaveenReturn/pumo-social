@@ -1,8 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import { PlatformType, PostStatus } from '@prisma/client';
 import { parsePagination, sendPaginated, sendSuccess } from '../../utils/response';
+<<<<<<< HEAD
 import { publishDirectToMetaFacebook } from '../../services/platforms/metaDirectUpload.service';
 import { recordAuditLog } from '../../services/audit.service';
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import * as service from './posts.service';
 
 export async function list(req: Request, res: Response, next: NextFunction) {
@@ -33,11 +36,15 @@ export async function list(req: Request, res: Response, next: NextFunction) {
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
     const post = await service.createPost(req.user!, req.body);
+<<<<<<< HEAD
     const msg =
       req.body?.action === 'publish_now'
         ? 'Post published directly to Facebook'
         : 'Post created';
     sendSuccess(res, post, msg, 201);
+=======
+    sendSuccess(res, post, 'Post created', 201);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }
@@ -78,7 +85,11 @@ export async function schedule(req: Request, res: Response, next: NextFunction) 
 export async function publishNow(req: Request, res: Response, next: NextFunction) {
   try {
     const post = await service.publishPostNow(req.user!, String(req.params.postId));
+<<<<<<< HEAD
     sendSuccess(res, post, 'Post published directly to Facebook');
+=======
+    sendSuccess(res, post, 'Post queued for immediate publishing');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }
@@ -133,6 +144,7 @@ export async function logs(req: Request, res: Response, next: NextFunction) {
     next(err);
   }
 }
+<<<<<<< HEAD
 
 export async function metaUpload(req: Request, res: Response, next: NextFunction) {
   try {
@@ -186,3 +198,5 @@ export async function metaUpload(req: Request, res: Response, next: NextFunction
     next(err);
   }
 }
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a

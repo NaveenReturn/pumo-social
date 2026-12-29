@@ -19,7 +19,10 @@ router.get('/health', healthCheck);
 
 router.use('/auth', authRoutes);
 router.use('/clients', clientsRoutes);
+<<<<<<< HEAD
 router.use('/branches', clientsRoutes);
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 router.use('/social-accounts', socialAccountsRoutes);
 router.use('/media', mediaRoutes);
 router.use('/posts', postsRoutes);

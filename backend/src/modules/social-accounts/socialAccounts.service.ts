@@ -1,11 +1,19 @@
+<<<<<<< HEAD
 import { ConnectionStatus, NotificationType, PlatformType, Prisma, SocialAccountType } from '@prisma/client';
 import { env } from '../../config/env';
+=======
+import { ConnectionStatus, NotificationType, PlatformType, Prisma } from '@prisma/client';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { prisma } from '../../config/prisma';
 import { PLATFORM_SPECS } from '../../config/platforms';
 import { AuthenticatedUser } from '../../types/express';
 import { assertClientAccess, getAccessibleClientIds } from '../../middleware/clientScope.middleware';
 import { encryptSecret, decryptSecret, generateRandomToken } from '../../utils/crypto';
+<<<<<<< HEAD
 import { BadRequestError, NotFoundError, ServiceUnavailableError } from '../../utils/errors';
+=======
+import { BadRequestError, NotFoundError } from '../../utils/errors';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { getAllPlatformStatuses, getPlatformService } from '../../services/platforms';
 import { recordAuditLog } from '../../services/audit.service';
 import { enqueueNotification } from '../../queues';
@@ -20,6 +28,7 @@ export function parsePlatformParam(raw: string): PlatformType {
 
 export function getPlatformsMetadata() {
   const statuses = new Map(getAllPlatformStatuses().map((s) => [s.platform, s.configured]));
+<<<<<<< HEAD
   const metaTokenConfigured = Boolean(env.META_ACCESS_TOKEN?.trim());
   return Object.values(PLATFORM_SPECS).map((spec) => ({
     ...spec,
@@ -28,6 +37,11 @@ export function getPlatformsMetadata() {
       spec.code === PlatformType.FACEBOOK || spec.code === PlatformType.INSTAGRAM
         ? metaTokenConfigured
         : false,
+=======
+  return Object.values(PLATFORM_SPECS).map((spec) => ({
+    ...spec,
+    configured: statuses.get(spec.code) ?? false,
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   }));
 }
 
@@ -219,6 +233,7 @@ export async function completeOAuthCallback(params: {
   };
 }
 
+<<<<<<< HEAD
 export async function syncMetaAccountsFromEnvToken(user: AuthenticatedUser, clientId: string) {
   await assertClientAccess(user, clientId);
 
@@ -450,6 +465,8 @@ export async function syncMetaAccountsFromEnvToken(user: AuthenticatedUser, clie
   };
 }
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 export async function refreshSocialAccountToken(user: AuthenticatedUser, accountId: string) {
   const account = await prisma.socialAccount.findUnique({ where: { id: accountId } });
   if (!account) throw new NotFoundError('Social account not found');

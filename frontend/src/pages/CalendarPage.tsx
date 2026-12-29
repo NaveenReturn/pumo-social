@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { useCallback, useEffect, useState } from 'react';
+=======
+import { useEffect, useState } from 'react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { ChevronLeft, ChevronRight, Calendar as CalIcon, Clock, XCircle } from 'lucide-react';
 import type { PostItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -18,6 +22,7 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
   const [platformFilter, setPlatformFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [items, setItems] = useState<PostItem[]>([]);
+<<<<<<< HEAD
   const [error, setError] = useState('');
   const [activePost, setActivePost] = useState<PostItem | null>(null);
   const [rescheduleTime, setRescheduleTime] = useState('');
@@ -49,6 +54,28 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
     }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+=======
+  const [activePost, setActivePost] = useState<PostItem | null>(null);
+  const [rescheduleTime, setRescheduleTime] = useState('');
+
+  async function load() {
+    const params = new URLSearchParams({
+      view,
+      date: anchor.toISOString(),
+      timezone: user?.timezone || 'UTC',
+    });
+    if (selectedClientId) params.set('clientId', selectedClientId);
+    if (platformFilter) params.set('platformType', platformFilter);
+    if (statusFilter) params.set('status', statusFilter);
+
+    const res = await apiRequest<{ items: PostItem[] }>(`/calendar?${params.toString()}`);
+    setItems(res.data.items || []);
+  }
+
+  useEffect(() => {
+    load();
+  }, [view, anchor, selectedClientId, platformFilter, statusFilter]);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   function shiftDate(dir: -1 | 1) {
     const next = new Date(anchor);
@@ -68,8 +95,13 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
       notify('Post rescheduled!');
       setActivePost(null);
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to reschedule post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -80,8 +112,13 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
       notify('Scheduled post cancelled');
       setActivePost(null);
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to cancel post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -157,9 +194,16 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
             onChange={(e) => setPlatformFilter(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold"
           >
+<<<<<<< HEAD
             <option value="">All Meta Platforms</option>
             <option value="FACEBOOK">Facebook</option>
             <option value="INSTAGRAM">Instagram</option>
+=======
+            <option value="">All Platforms</option>
+            <option value="FACEBOOK">Facebook</option>
+            <option value="INSTAGRAM">Instagram</option>
+            <option value="LINKEDIN">LinkedIn</option>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
           </select>
 
           <select
@@ -200,12 +244,15 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
         </div>
       </div>
 
+<<<<<<< HEAD
       {error && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
           {error}
         </div>
       )}
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       {/* MONTH GRID */}
       {view === 'month' && (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">

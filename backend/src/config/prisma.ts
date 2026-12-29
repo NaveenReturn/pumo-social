@@ -6,7 +6,10 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+<<<<<<< HEAD
     datasources: { db: { url: env.DATABASE_URL } },
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   });
 

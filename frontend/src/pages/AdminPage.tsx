@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useCallback, useEffect, useState } from 'react';
+=======
+import React, { useEffect, useState } from 'react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { RefreshCw, UserPlus, RotateCcw, Server, Shield, FileClock } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +12,7 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
 
+<<<<<<< HEAD
 interface AdminQueueStat {
   name: string;
   counts: { waiting: number; delayed: number; active: number; failed: number };
@@ -64,6 +69,18 @@ export function AdminPage() {
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [auditLogs, setAuditLogs] = useState<AdminAuditLogRow[]>([]);
   const [settings, setSettings] = useState<AdminSettingRow[]>([]);
+=======
+export function AdminPage() {
+  const { can } = useAuth();
+  const { notify } = useToast();
+  const [subTab, setSubTab] = useState<'jobs' | 'users' | 'audit' | 'settings'>('jobs');
+
+  const [queues, setQueues] = useState<any[]>([]);
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [users, setUsers] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [settings, setSettings] = useState<any[]>([]);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [newUser, setNewUser] = useState({
@@ -74,6 +91,7 @@ export function AdminPage() {
     roleCode: 'CONTENT_CREATOR',
   });
 
+<<<<<<< HEAD
   const loadTab = useCallback(async () => {
     try {
       if (subTab === 'jobs' && can('jobs:monitor')) {
@@ -108,13 +126,48 @@ export function AdminPage() {
         '/admin/jobs/reconcile',
         { method: 'POST' }
       );
+=======
+  async function loadTab() {
+    try {
+      if (subTab === 'jobs' && can('jobs:monitor')) {
+        const res = await apiRequest('/admin/jobs?limit=30');
+        setJobs(res.data);
+        setQueues(res.meta?.queues || []);
+      } else if (subTab === 'users' && can('users:read')) {
+        const res = await apiRequest('/admin/users?limit=50');
+        setUsers(res.data);
+      } else if (subTab === 'audit' && can('audit:read')) {
+        const res = await apiRequest('/admin/audit-logs?limit=40');
+        setAuditLogs(res.data);
+      } else if (subTab === 'settings' && can('settings:manage')) {
+        const res = await apiRequest('/admin/settings');
+        setSettings(res.data);
+      }
+    } catch (err: any) {
+      notify(err.message, 'error');
+    }
+  }
+
+  useEffect(() => {
+    loadTab();
+  }, [subTab]);
+
+  async function handleReconcile() {
+    try {
+      const res = await apiRequest('/admin/jobs/reconcile', { method: 'POST' });
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       notify(
         `Reconciled: ${res.data.reEnqueued} re-enqueued, ${res.data.recoveredStale} stale recovered`,
         'info'
       );
       await loadTab();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to reconcile jobs', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -123,8 +176,13 @@ export function AdminPage() {
       await apiRequest(`/admin/jobs/${jobId}/retry`, { method: 'POST' });
       notify('Job requeued in BullMQ');
       await loadTab();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to retry job', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -136,8 +194,13 @@ export function AdminPage() {
       setNewUser({ firstName: '', lastName: '', email: '', password: '', roleCode: 'CONTENT_CREATOR' });
       notify('Team member created');
       await loadTab();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to create user', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -155,7 +218,11 @@ export function AdminPage() {
           return (
             <HintAbbr key={item.key} title={item.hint}>
               <button
+<<<<<<< HEAD
                 onClick={() => setSubTab(item.key as AdminSubTab)}
+=======
+                onClick={() => setSubTab(item.key as any)}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                   subTab === item.key
                     ? 'bg-slate-900 text-white shadow-sm'
@@ -213,7 +280,11 @@ export function AdminPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+<<<<<<< HEAD
                     <th className="pb-3 pr-4">Branch</th>
+=======
+                    <th className="pb-3 pr-4">Client</th>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                     <th className="pb-3 pr-4">Post & Platform</th>
                     <th className="pb-3 pr-4">Scheduled For</th>
                     <th className="pb-3 pr-4">Attempts</th>
@@ -324,7 +395,11 @@ export function AdminPage() {
                   <th className="pb-3 pr-4">Actor</th>
                   <th className="pb-3 pr-4">Action</th>
                   <th className="pb-3 pr-4">Resource</th>
+<<<<<<< HEAD
                   <th className="pb-3">Branch</th>
+=======
+                  <th className="pb-3">Client</th>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

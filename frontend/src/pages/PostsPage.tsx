@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import { useCallback, useEffect, useState } from 'react';
+=======
+import { useEffect, useState } from 'react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { RefreshCw, XCircle, Trash2, FileText, Search, Plus } from 'lucide-react';
 import type { NavPage, PostItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -9,6 +13,7 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
 
+<<<<<<< HEAD
 interface PostLogRow {
   id: string;
   attemptNumber: number;
@@ -19,6 +24,8 @@ interface PostLogRow {
   socialAccount?: { platformType: string; accountName: string } | null;
 }
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 export function PostsPage({
   selectedClientId,
   onNavigate,
@@ -31,6 +38,7 @@ export function PostsPage({
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
+<<<<<<< HEAD
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [logsModalPost, setLogsModalPost] = useState<{ post: PostItem; logs: PostLogRow[] } | null>(null);
@@ -58,14 +66,35 @@ export function PostsPage({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+=======
+  const [logsModalPost, setLogsModalPost] = useState<{ post: PostItem; logs: any[] } | null>(null);
+
+  async function load() {
+    const params = new URLSearchParams({ limit: '50' });
+    if (selectedClientId) params.set('clientId', selectedClientId);
+    if (statusFilter) params.set('status', statusFilter);
+    if (search.trim()) params.set('search', search.trim());
+    const res = await apiRequest<PostItem[]>(`/posts?${params.toString()}`);
+    setPosts(res.data);
+  }
+
+  useEffect(() => {
+    load();
+  }, [selectedClientId, statusFilter]);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   async function handleCancel(postId: string) {
     try {
       await apiRequest(`/posts/${postId}/cancel`, { method: 'POST' });
       notify('Scheduled post cancelled');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to cancel post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -74,8 +103,13 @@ export function PostsPage({
       await apiRequest(`/posts/${postId}/retry-failed`, { method: 'POST' });
       notify('Failed destinations queued for retry');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to retry post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -84,17 +118,29 @@ export function PostsPage({
       await apiRequest(`/posts/${postId}`, { method: 'DELETE' });
       notify('Post deleted');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to delete post', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
   async function openLogs(post: PostItem) {
     try {
+<<<<<<< HEAD
       const res = await apiRequest<PostLogRow[]>(`/posts/${post.id}/logs`);
       setLogsModalPost({ post, logs: res.data });
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to load logs', 'error');
+=======
+      const res = await apiRequest<any[]>(`/posts/${post.id}/logs`);
+      setLogsModalPost({ post, logs: res.data });
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -138,6 +184,7 @@ export function PostsPage({
         )}
       </div>
 
+<<<<<<< HEAD
       {error && (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
           {error}
@@ -152,12 +199,19 @@ export function PostsPage({
             No posts yet. Create a new Meta post to get started.
           </div>
         ) : (
+=======
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 <th className="px-5 py-3.5">Post & Media</th>
+<<<<<<< HEAD
                 <th className="px-4 py-3.5">Branch</th>
+=======
+                <th className="px-4 py-3.5">Client</th>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 <th className="px-4 py-3.5">Destination Statuses</th>
                 <th className="px-4 py-3.5">Schedule</th>
                 <th className="px-4 py-3.5">Overall Status</th>
@@ -255,7 +309,10 @@ export function PostsPage({
             </tbody>
           </table>
         </div>
+<<<<<<< HEAD
         )}
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       </div>
 
       {/* Publishing Logs Modal */}

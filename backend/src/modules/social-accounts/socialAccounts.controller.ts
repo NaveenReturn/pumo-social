@@ -102,6 +102,7 @@ export async function disconnect(req: Request, res: Response, next: NextFunction
     next(err);
   }
 }
+<<<<<<< HEAD
 
 export async function syncMetaEnvToken(req: Request, res: Response, next: NextFunction) {
   try {
@@ -115,3 +116,5 @@ export async function syncMetaEnvToken(req: Request, res: Response, next: NextFu
     next(err);
   }
 }
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a

@@ -6,7 +6,10 @@ import { useToast } from '../context/ToastContext';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { SimpleGroupedBarChart, SimpleTrendChart } from '../components/Charts';
 import { HintAbbr } from '../components/HintAbbr';
+<<<<<<< HEAD
 import { getBranchOptionLabel } from '../utils/branchLocation';
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
 export function AnalyticsPage({
   clients,
@@ -16,6 +19,7 @@ export function AnalyticsPage({
   selectedClientId: string;
 }) {
   const { notify } = useToast();
+<<<<<<< HEAD
   const [manualClientId, setManualClientId] = useState('');
   const [report, setReport] = useState<AnalyticsReport | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,6 +51,25 @@ export function AnalyticsPage({
       active = false;
       window.clearTimeout(timer);
     };
+=======
+  const [clientId, setClientId] = useState(selectedClientId || clients[0]?.id || '');
+  const [report, setReport] = useState<AnalyticsReport | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  useEffect(() => {
+    if (selectedClientId) setClientId(selectedClientId);
+    else if (!clientId && clients[0]) setClientId(clients[0].id);
+  }, [selectedClientId, clients]);
+
+  async function load() {
+    if (!clientId) return;
+    const res = await apiRequest<AnalyticsReport>(`/analytics/clients/${clientId}`);
+    setReport(res.data);
+  }
+
+  useEffect(() => {
+    load();
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   }, [clientId]);
 
   async function handleSync() {
@@ -55,13 +78,19 @@ export function AnalyticsPage({
     try {
       await apiRequest(`/analytics/clients/${clientId}/sync`, { method: 'POST' });
       notify('Analytics sync job queued in BullMQ');
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to sync analytics', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     } finally {
       setSyncing(false);
     }
   }
 
+<<<<<<< HEAD
   if (clients.length === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
@@ -79,6 +108,9 @@ export function AnalyticsPage({
   }
 
   if (loading || !report) {
+=======
+  if (!report) {
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-400">Loading analytics...</div>;
   }
 
@@ -91,11 +123,15 @@ export function AnalyticsPage({
     { label: 'Comments', hint: 'Total comments reported by connected platform APIs', value: report.summary.comments },
   ];
 
+<<<<<<< HEAD
   const metaBreakdown = report.platformBreakdown.filter(
     (p) => p.platform === 'FACEBOOK' || p.platform === 'INSTAGRAM'
   );
 
   const platformChartData = metaBreakdown.map((p) => ({
+=======
+  const platformChartData = report.platformBreakdown.map((p) => ({
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     platform: p.platform,
     Reach: p.reach ?? 0,
     Impressions: p.impressions ?? 0,
@@ -114,12 +150,20 @@ export function AnalyticsPage({
         <div className="flex items-center gap-3">
           <select
             value={clientId}
+<<<<<<< HEAD
             onChange={(e) => setManualClientId(e.target.value)}
+=======
+            onChange={(e) => setClientId(e.target.value)}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800"
           >
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
+<<<<<<< HEAD
                 {getBranchOptionLabel(c)}
+=======
+                {c.name} ({c.clientCode})
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               </option>
             ))}
           </select>
@@ -230,7 +274,11 @@ export function AnalyticsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
+<<<<<<< HEAD
               {metaBreakdown.map((p) => (
+=======
+              {report.platformBreakdown.map((p) => (
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 <tr key={p.platform}>
                   <td className="py-3 pr-4"><PlatformBadge platform={p.platform} size="xs" /></td>
                   <td className="py-3 pr-4 font-semibold">{p.postsPublished ?? 'Unavailable'}</td>

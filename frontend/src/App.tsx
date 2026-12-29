@@ -4,7 +4,10 @@ import { ToastProvider } from './context/ToastContext';
 import { AppLayout } from './layouts/AppLayout';
 import { AuthPage } from './pages/AuthPage';
 import { DashboardPage } from './pages/DashboardPage';
+<<<<<<< HEAD
 import { InboxPage } from './pages/InboxPage';
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { ClientsPage } from './pages/ClientsPage';
 import { SocialAccountsPage } from './pages/SocialAccountsPage';
 import { ComposerPage } from './pages/ComposerPage';
@@ -53,32 +56,49 @@ function AppShell() {
   const { user, loading } = useAuth();
   const [page, setPage] = useState<NavPage>('dashboard');
   const [clients, setClients] = useState<ClientItem[]>([]);
+<<<<<<< HEAD
   const [clientsLoading, setClientsLoading] = useState(true);
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const [selectedClientId, setSelectedClientId] = useState('');
   const [pendingApprovals, setPendingApprovals] = useState(0);
 
   const loadGlobalData = useCallback(async () => {
     if (!user) return;
+<<<<<<< HEAD
     setClientsLoading(true);
     try {
       const [cRes, aRes] = await Promise.all([
         apiRequest<ClientItem[]>('/clients?limit=100'),
         apiRequest<unknown[]>('/approvals?decision=PENDING&limit=1'),
+=======
+    try {
+      const [cRes, aRes] = await Promise.all([
+        apiRequest<ClientItem[]>('/clients?limit=100'),
+        apiRequest<any[]>('/approvals?decision=PENDING&limit=1'),
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       ]);
       setClients(cRes.data || []);
       setPendingApprovals(aRes.meta?.total || 0);
     } catch {
       // ignore if restricted
+<<<<<<< HEAD
     } finally {
       setClientsLoading(false);
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }, [user]);
 
   useEffect(() => {
+<<<<<<< HEAD
     const timer = window.setTimeout(() => {
       void loadGlobalData();
     }, 0);
     return () => window.clearTimeout(timer);
+=======
+    loadGlobalData();
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   }, [loadGlobalData]);
 
   if (loading) {
@@ -103,7 +123,10 @@ function AppShell() {
       page={page}
       onNavigate={setPage}
       clients={clients}
+<<<<<<< HEAD
       clientsLoading={clientsLoading}
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       selectedClientId={selectedClientId}
       onSelectClient={setSelectedClientId}
       pendingApprovalsCount={pendingApprovals}
@@ -111,6 +134,7 @@ function AppShell() {
       {page === 'dashboard' && (
         <DashboardPage selectedClientId={selectedClientId} onNavigate={setPage} />
       )}
+<<<<<<< HEAD
       {page === 'inbox' && (
         <InboxPage
           clients={clients}
@@ -122,6 +146,9 @@ function AppShell() {
       {page === 'clients' && (
         <ClientsPage clients={clients} clientsLoading={clientsLoading} onRefresh={loadGlobalData} />
       )}
+=======
+      {page === 'clients' && <ClientsPage clients={clients} onRefresh={loadGlobalData} />}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       {page === 'accounts' && (
         <SocialAccountsPage clients={clients} selectedClientId={selectedClientId} />
       )}

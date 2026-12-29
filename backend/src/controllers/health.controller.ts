@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../config/prisma';
+<<<<<<< HEAD
 import { isRedisEnabled, redisClient } from '../config/redis';
 
 export async function healthCheck(_req: Request, res: Response): Promise<void> {
@@ -9,6 +10,14 @@ export async function healthCheck(_req: Request, res: Response): Promise<void> {
   } = {
     mysql: { ok: false },
     redis: { ok: false, enabled: isRedisEnabled },
+=======
+import { redisClient } from '../config/redis';
+
+export async function healthCheck(_req: Request, res: Response): Promise<void> {
+  const checks: Record<string, { ok: boolean; error?: string }> = {
+    mysql: { ok: false },
+    redis: { ok: false },
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   };
 
   try {
@@ -18,6 +27,7 @@ export async function healthCheck(_req: Request, res: Response): Promise<void> {
     checks.mysql.error = err instanceof Error ? err.message : 'MySQL unreachable';
   }
 
+<<<<<<< HEAD
   if (!isRedisEnabled || !redisClient) {
     checks.redis.status = 'disabled';
   } else {
@@ -37,6 +47,16 @@ export async function healthCheck(_req: Request, res: Response): Promise<void> {
   }
 
   const healthy = isRedisEnabled ? checks.mysql.ok && checks.redis.ok : checks.mysql.ok;
+=======
+  try {
+    const pong = await redisClient.ping();
+    checks.redis.ok = pong === 'PONG';
+  } catch (err) {
+    checks.redis.error = err instanceof Error ? err.message : 'Redis unreachable';
+  }
+
+  const healthy = checks.mysql.ok && checks.redis.ok;
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   res.status(healthy ? 200 : 503).json({
     success: healthy,
     status: healthy ? 'healthy' : 'degraded',

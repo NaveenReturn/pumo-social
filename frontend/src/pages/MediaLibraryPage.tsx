@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 import React, { useCallback, useEffect, useState } from 'react';
+=======
+import React, { useEffect, useState } from 'react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import { Folder, FolderPlus, Upload, Search, Trash2, Edit3, Image as ImageIcon, Film } from 'lucide-react';
 import type { ClientItem, MediaAsset, MediaFolder } from '../types';
 import { apiRequest } from '../services/api';
@@ -6,7 +10,10 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
+<<<<<<< HEAD
 import { getBranchOptionLabel } from '../utils/branchLocation';
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
 export function MediaLibraryPage({
   clients,
@@ -17,8 +24,12 @@ export function MediaLibraryPage({
 }) {
   const { can } = useAuth();
   const { notify } = useToast();
+<<<<<<< HEAD
   const [manualClientId, setManualClientId] = useState('');
   const clientId = selectedClientId || manualClientId || clients[0]?.id || '';
+=======
+  const [clientId, setClientId] = useState(selectedClientId || clients[0]?.id || '');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const [folders, setFolders] = useState<MediaFolder[]>([]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string>('');
@@ -28,7 +39,15 @@ export function MediaLibraryPage({
   const [renameTarget, setRenameTarget] = useState<MediaAsset | null>(null);
   const [renameValue, setRenameValue] = useState('');
 
+<<<<<<< HEAD
   const load = useCallback(async () => {
+=======
+  useEffect(() => {
+    if (selectedClientId) setClientId(selectedClientId);
+  }, [selectedClientId]);
+
+  async function load() {
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     if (!clientId) return;
     const params = new URLSearchParams({ clientId, limit: '60' });
     if (activeFolderId) params.set('folderId', activeFolderId);
@@ -40,6 +59,7 @@ export function MediaLibraryPage({
     ]);
     setFolders(fRes.data);
     setAssets(aRes.data);
+<<<<<<< HEAD
   }, [clientId, activeFolderId, search]);
 
   useEffect(() => {
@@ -48,6 +68,13 @@ export function MediaLibraryPage({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [load]);
+=======
+  }
+
+  useEffect(() => {
+    load();
+  }, [clientId, activeFolderId]);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   async function handleCreateFolder(e: React.FormEvent) {
     e.preventDefault();
@@ -60,8 +87,13 @@ export function MediaLibraryPage({
       setNewFolderName('');
       notify('Folder created');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to create folder', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -76,8 +108,13 @@ export function MediaLibraryPage({
       await apiRequest('/media/upload', { method: 'POST', body: formData });
       notify('Media file uploaded');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to upload media', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -92,8 +129,13 @@ export function MediaLibraryPage({
       setRenameTarget(null);
       notify('File renamed');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to rename media', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -102,8 +144,13 @@ export function MediaLibraryPage({
       await apiRequest(`/media/${assetId}`, { method: 'DELETE' });
       notify('Media asset deleted');
       await load();
+<<<<<<< HEAD
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to delete media', 'error');
+=======
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -113,19 +160,31 @@ export function MediaLibraryPage({
       <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs lg:col-span-3">
         <div>
           <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+<<<<<<< HEAD
             Branch Library
+=======
+            Client Library
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
           </label>
           <select
             value={clientId}
             onChange={(e) => {
+<<<<<<< HEAD
               setManualClientId(e.target.value);
+=======
+              setClientId(e.target.value);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               setActiveFolderId('');
             }}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
           >
             {clients.map((c) => (
               <option key={c.id} value={c.id}>
+<<<<<<< HEAD
                 {getBranchOptionLabel(c)}
+=======
+                {c.name} ({c.clientCode})
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               </option>
             ))}
           </select>

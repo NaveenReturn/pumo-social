@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+<<<<<<< HEAD
 import { Plus, Search, Building2, Globe, MapPin, Mail, ShieldCheck, Power, Eye, Edit3 } from 'lucide-react';
+=======
+import { Plus, Search, Building2, Globe, Mail, ShieldCheck, Power, Eye, Edit3 } from 'lucide-react';
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 import type { ClientItem } from '../types';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -8,6 +12,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
+<<<<<<< HEAD
 import { getBranchLocation } from '../utils/branchLocation';
 
 interface ClientDetail extends ClientItem {
@@ -35,16 +40,34 @@ export function ClientsPage({
 }) {
   const { user } = useAuth();
   const isSuperAdmin = user?.role === 'SUPER_ADMIN';
+=======
+
+export function ClientsPage({
+  clients,
+  onRefresh,
+}: {
+  clients: ClientItem[];
+  onRefresh: () => Promise<void>;
+}) {
+  const { can } = useAuth();
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const { notify } = useToast();
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientItem | null>(null);
+<<<<<<< HEAD
   const [detailClient, setDetailClient] = useState<ClientDetail | null>(null);
 
   // Form state
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [country, setCountry] = useState('');
+=======
+  const [detailClient, setDetailClient] = useState<any>(null);
+
+  // Form state
+  const [name, setName] = useState('');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const [industry, setIndustry] = useState('');
   const [website, setWebsite] = useState('');
   const [contactName, setContactName] = useState('');
@@ -62,6 +85,7 @@ export function ClientsPage({
       (c.industry || '').toLowerCase().includes(q)
     );
   });
+<<<<<<< HEAD
   const branchLocations = clients.map(getBranchLocation).filter((location) => location !== undefined);
   const availableCities = Array.from(
     new Set(branchLocations.map((location) => location?.city).filter((value): value is string => Boolean(value)))
@@ -69,12 +93,17 @@ export function ClientsPage({
   const availableCountries = Array.from(
     new Set(branchLocations.map((location) => location?.country).filter((value): value is string => Boolean(value)))
   ).sort();
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   function openCreate() {
     setEditing(null);
     setName('');
+<<<<<<< HEAD
     setCity('');
     setCountry('');
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     setIndustry('');
     setWebsite('');
     setContactName('');
@@ -88,9 +117,12 @@ export function ClientsPage({
   function openEdit(c: ClientItem) {
     setEditing(c);
     setName(c.name);
+<<<<<<< HEAD
     const location = getBranchLocation(c);
     setCity(location?.city || '');
     setCountry(location?.country || '');
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     setIndustry(c.industry || '');
     setWebsite(c.website || '');
     setContactName(c.contactName || '');
@@ -103,10 +135,17 @@ export function ClientsPage({
 
   async function openDetail(clientId: string) {
     try {
+<<<<<<< HEAD
       const res = await apiRequest<ClientDetail>(`/clients/${clientId}`);
       setDetailClient(res.data);
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to load branch details', 'error');
+=======
+      const res = await apiRequest(`/clients/${clientId}`);
+      setDetailClient(res.data);
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -115,8 +154,11 @@ export function ClientsPage({
     try {
       const payload = {
         name,
+<<<<<<< HEAD
         city,
         country,
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
         industry,
         website,
         contactName,
@@ -130,18 +172,31 @@ export function ClientsPage({
           method: 'PATCH',
           body: JSON.stringify(payload),
         });
+<<<<<<< HEAD
         notify('Branch details updated');
+=======
+        notify('Client details updated');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       } else {
         await apiRequest('/clients', {
           method: 'POST',
           body: JSON.stringify(payload),
         });
+<<<<<<< HEAD
         notify('New branch workspace created');
       }
       setModalOpen(false);
       await onRefresh();
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to save branch', 'error');
+=======
+        notify('New client workspace created');
+      }
+      setModalOpen(false);
+      await onRefresh();
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -149,10 +204,17 @@ export function ClientsPage({
     try {
       const action = client.isActive ? 'deactivate' : 'activate';
       await apiRequest(`/clients/${client.id}/${action}`, { method: 'PATCH' });
+<<<<<<< HEAD
       notify(`Branch ${client.isActive ? 'deactivated' : 'activated'}`);
       await onRefresh();
     } catch (err: unknown) {
       notify(err instanceof Error ? err.message : 'Failed to update branch status', 'error');
+=======
+      notify(`Client ${client.isActive ? 'deactivated' : 'activated'}`);
+      await onRefresh();
+    } catch (err: any) {
+      notify(err.message, 'error');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     }
   }
 
@@ -165,22 +227,36 @@ export function ClientsPage({
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
+<<<<<<< HEAD
             placeholder="Search branch by name, ID, or industry..."
             className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
         {isSuperAdmin && (
           <HintAbbr title="Super Admin only: Create a branch workspace with a unique branch ID">
+=======
+            placeholder="Search client by name, ID, or industry..."
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none"
+          />
+        </div>
+        {can('clients:write') && (
+          <HintAbbr title="Create a new isolated client workspace with a unique Client ID (e.g., CL-1004)">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             <button
               onClick={openCreate}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
             >
+<<<<<<< HEAD
               <Plus className="h-4 w-4" /> Add New Branch
+=======
+              <Plus className="h-4 w-4" /> Add New Client
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             </button>
           </HintAbbr>
         )}
       </div>
 
+<<<<<<< HEAD
       {/* Branch Cards Grid */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         {clientsLoading
@@ -213,6 +289,11 @@ export function ClientsPage({
                 </div>
               )
             : filtered.map((c) => (
+=======
+      {/* Client Cards Grid */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((c) => (
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
           <div
             key={c.id}
             className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition hover:border-indigo-200 hover:shadow-md"
@@ -236,6 +317,7 @@ export function ClientsPage({
               </div>
 
               <div className="mt-4 space-y-1.5 text-xs text-slate-600">
+<<<<<<< HEAD
                 {(() => {
                   const location = getBranchLocation(c);
                   const label = [location?.city, location?.country].filter(Boolean).join(', ');
@@ -246,6 +328,8 @@ export function ClientsPage({
                     </div>
                   ) : null;
                 })()}
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 {c.contactEmail && (
                   <div className="flex items-center gap-2">
                     <Mail className="h-3.5 w-3.5 text-slate-400" /> {c.contactName ? `${c.contactName} • ` : ''}{c.contactEmail}
@@ -255,7 +339,11 @@ export function ClientsPage({
                   <Globe className="h-3.5 w-3.5 text-slate-400" /> Timezone: {c.timezone}
                 </div>
                 <div className="flex items-center gap-2">
+<<<<<<< HEAD
                   <ShieldCheck className="h-3.5 w-3.5 text-slate-400" /> Branch Approval:{' '}
+=======
+                  <ShieldCheck className="h-3.5 w-3.5 text-slate-400" /> Client Approval:{' '}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                   <span className="font-semibold text-slate-800">
                     {c.requiresClientApproval ? 'Required' : 'Optional'}
                   </span>
@@ -279,7 +367,11 @@ export function ClientsPage({
             </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3">
+<<<<<<< HEAD
               <HintAbbr title="Inspect branch profile, connected social accounts, and assigned agency team members">
+=======
+              <HintAbbr title="Inspect client profile, connected social accounts, and assigned agency team members">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 <button
                   onClick={() => openDetail(c.id)}
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 hover:underline"
@@ -287,9 +379,15 @@ export function ClientsPage({
                   <Eye className="h-3.5 w-3.5" /> View Profile
                 </button>
               </HintAbbr>
+<<<<<<< HEAD
               {isSuperAdmin && (
                 <div className="flex items-center gap-1.5">
                   <HintAbbr title="Edit branch name, industry, timezone, approval requirement, or contact info">
+=======
+              {can('clients:write') && (
+                <div className="flex items-center gap-1.5">
+                  <HintAbbr title="Edit client name, industry, timezone, approval requirement, or contact info">
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                     <button
                       onClick={() => openEdit(c)}
                       className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
@@ -297,7 +395,11 @@ export function ClientsPage({
                       <Edit3 className="inline h-3 w-3 mr-1" /> Edit
                     </button>
                   </HintAbbr>
+<<<<<<< HEAD
                   <HintAbbr title={c.isActive ? 'Deactivate this branch workspace to pause new scheduling' : 'Reactivate this branch workspace'}>
+=======
+                  <HintAbbr title={c.isActive ? 'Deactivate this client workspace to pause new scheduling' : 'Reactivate this client workspace'}>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                     <button
                       onClick={() => toggleActive(c)}
                       className="rounded-lg border border-slate-200 p-1.5 text-slate-500 hover:bg-rose-50 hover:text-rose-600"
@@ -312,22 +414,36 @@ export function ClientsPage({
         ))}
       </div>
 
+<<<<<<< HEAD
       {/* Create / Edit Branch Modal */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? `Edit ${editing.name}` : 'Create Branch'}
         subtitle="Each branch gets an isolated workspace and unique branch ID"
+=======
+      {/* Create / Edit Modal */}
+      <Modal
+        open={modalOpen}
+        onClose={() => setModalOpen(false)}
+        title={editing ? `Edit ${editing.name}` : 'Create Agency Client'}
+        subtitle="Each client gets an isolated workspace and unique Client ID"
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       >
         <form onSubmit={handleSave} className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <div className="col-span-2">
+<<<<<<< HEAD
               <label className="mb-1 block text-xs font-semibold text-slate-700">Branch Name *</label>
+=======
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Client Name *</label>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+<<<<<<< HEAD
                 placeholder="Pumo Technovation Gandhipuram"
               />
             </div>
@@ -360,6 +476,12 @@ export function ClientsPage({
               </datalist>
             </div>
             <div>
+=======
+                placeholder="UrbanBite Organics"
+              />
+            </div>
+            <div>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               <label className="mb-1 block text-xs font-semibold text-slate-700">Industry</label>
               <input
                 value={industry}
@@ -405,7 +527,11 @@ export function ClientsPage({
                 value={website}
                 onChange={(e) => setWebsite(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+<<<<<<< HEAD
                 placeholder="https://pumotechnovation.com"
+=======
+                placeholder="https://clientbrand.com"
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               />
             </div>
             <div className="col-span-2">
@@ -416,7 +542,11 @@ export function ClientsPage({
                   onChange={(e) => setRequiresClientApproval(e.target.checked)}
                   className="rounded border-slate-300 text-indigo-600"
                 />
+<<<<<<< HEAD
                 Require Branch Approval before scheduling posts
+=======
+                Require Client Approval before scheduling posts
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
               </label>
             </div>
             <div className="col-span-2">
@@ -441,18 +571,31 @@ export function ClientsPage({
               type="submit"
               className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
+<<<<<<< HEAD
               {editing ? 'Save Changes' : 'Create Branch'}
+=======
+              {editing ? 'Save Changes' : 'Create Client'}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             </button>
           </div>
         </form>
       </Modal>
 
+<<<<<<< HEAD
       {/* Branch Detail Modal */}
       <Modal
         open={Boolean(detailClient)}
         onClose={() => setDetailClient(null)}
         title={detailClient?.name || 'Branch Profile'}
         subtitle={detailClient ? `${detailClient.clientCode} • ${detailClient.industry || 'Branch'}` : ''}
+=======
+      {/* Client Detail Modal */}
+      <Modal
+        open={Boolean(detailClient)}
+        onClose={() => setDetailClient(null)}
+        title={detailClient?.name || 'Client Profile'}
+        subtitle={detailClient ? `${detailClient.clientCode} • ${detailClient.industry || 'Agency Client'}` : ''}
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
         maxWidth="max-w-2xl"
       >
         {detailClient && (
@@ -466,7 +609,11 @@ export function ClientsPage({
                 Connected Social Accounts ({detailClient.socialAccounts?.length || 0})
               </h4>
               <div className="space-y-2">
+<<<<<<< HEAD
                 {detailClient.socialAccounts?.map((acc) => (
+=======
+                {detailClient.socialAccounts?.map((acc: any) => (
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                   <div
                     key={acc.id}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5"
@@ -486,7 +633,11 @@ export function ClientsPage({
                 Assigned Team Members ({detailClient.clientUsers?.length || 0})
               </h4>
               <div className="space-y-2">
+<<<<<<< HEAD
                 {detailClient.clientUsers?.map((m) => (
+=======
+                {detailClient.clientUsers?.map((m: any) => (
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                   <div
                     key={m.id}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2"

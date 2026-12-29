@@ -10,6 +10,7 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   DEFAULT_TIMEZONE: z.string().default('UTC'),
 
+<<<<<<< HEAD
   DATABASE_URL: z.string().optional().default(''),
   DB_HOST: z.string().default('localhost'),
   DB_PORT: z.preprocess(
@@ -24,6 +25,10 @@ const envSchema = z.object({
     .string()
     .transform((v) => v === 'true')
     .default('true'),
+=======
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   REDIS_HOST: z.string().default('127.0.0.1'),
   REDIS_PORT: z.coerce.number().int().positive().default(6379),
   REDIS_PASSWORD: z.string().optional().default(''),
@@ -51,7 +56,10 @@ const envSchema = z.object({
 
   META_APP_ID: z.string().optional().default(''),
   META_APP_SECRET: z.string().optional().default(''),
+<<<<<<< HEAD
   META_ACCESS_TOKEN: z.string().optional().default(''),
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   META_GRAPH_API_VERSION: z.string().default('v22.0'),
   META_FACEBOOK_REDIRECT_URI: z
     .string()
@@ -98,6 +106,7 @@ if (!parsed.success) {
   process.exit(1);
 }
 
+<<<<<<< HEAD
 const resolvedDatabaseUrl =
   parsed.data.DATABASE_URL.trim() ||
   `mysql://${encodeURIComponent(parsed.data.DB_USER)}:${encodeURIComponent(parsed.data.DB_PASSWORD)}@${parsed.data.DB_HOST}:${parsed.data.DB_PORT}/${parsed.data.DB_NAME}`;
@@ -107,6 +116,10 @@ process.env.DATABASE_URL = resolvedDatabaseUrl;
 export const env = {
   ...parsed.data,
   DATABASE_URL: resolvedDatabaseUrl,
+=======
+export const env = {
+  ...parsed.data,
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   CORS_ORIGIN_LIST: parsed.data.CORS_ORIGINS.split(',')
     .map((o) => o.trim())
     .filter(Boolean),

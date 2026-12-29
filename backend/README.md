@@ -40,6 +40,7 @@ Default seeded Super Admin credentials (configured via `.env`):
 - Email: `admin@agency.local`
 - Password: `ChangeMe123!`
 
+<<<<<<< HEAD
 ### Branch locations
 
 Branch records store optional `city` and `country` values. The seven supplied Pumo Technovation branches default to their known Chennai/Coimbatore locations; other branches should be assigned their actual locations when created or edited.
@@ -52,6 +53,8 @@ ALTER TABLE clients
   ADD COLUMN country VARCHAR(100) NULL;
 ```
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 ### 4. Run API Server and Background Workers
 
 Terminal 1 (API Server):

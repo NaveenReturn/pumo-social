@@ -58,7 +58,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+<<<<<<< HEAD
 // eslint-disable-next-line react-refresh/only-export-components
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 export function useToast() {
   return useContext(ToastContext);
 }

@@ -37,13 +37,18 @@ export function createApp() {
     })
   );
 
+<<<<<<< HEAD
   // Concise HTTP logging (avoids dumping full request/response headers)
+=======
+  // Structured HTTP logging
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   app.use(
     pinoHttp({
       logger,
       autoLogging: {
         ignore: (req) => req.url === '/api/v1/health',
       },
+<<<<<<< HEAD
       customLogLevel: (_req, res, err) => {
         if (err || res.statusCode >= 500) return 'error';
         if (res.statusCode >= 400) return 'warn';
@@ -53,6 +58,8 @@ export function createApp() {
         req: (req) => ({ method: req.method, url: req.url }),
         res: (res) => ({ statusCode: res.statusCode }),
       },
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     })
   );
 

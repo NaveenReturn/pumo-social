@@ -9,7 +9,10 @@ import {
   ArrowUpRight,
   Calendar,
   Activity,
+<<<<<<< HEAD
   MessageSquareText,
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 } from 'lucide-react';
 import type { DashboardSummary, NavPage } from '../types';
 import { apiRequest } from '../services/api';
@@ -27,6 +30,7 @@ export function DashboardPage({
 }) {
   const [data, setData] = useState<DashboardSummary | null>(null);
   const [loading, setLoading] = useState(true);
+<<<<<<< HEAD
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -51,6 +55,18 @@ export function DashboardPage({
   }, [selectedClientId]);
 
   if (loading) {
+=======
+
+  useEffect(() => {
+    setLoading(true);
+    const qs = selectedClientId ? `?clientId=${encodeURIComponent(selectedClientId)}` : '';
+    apiRequest<DashboardSummary>(`/dashboard/summary${qs}`)
+      .then((res) => setData(res.data))
+      .finally(() => setLoading(false));
+  }, [selectedClientId]);
+
+  if (loading || !data) {
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     return (
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[1, 2, 3, 4].map((i) => (
@@ -60,6 +76,7 @@ export function DashboardPage({
     );
   }
 
+<<<<<<< HEAD
   if (error || !data) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
@@ -86,6 +103,24 @@ export function DashboardPage({
       Failed: stats.failed,
       Draft: stats.draft,
     }));
+=======
+  const statCards = [
+    { label: 'Active Clients', hint: 'Total active agency client workspaces accessible to your account', value: data.cards.totalClients, icon: Users, accent: 'bg-indigo-50 text-indigo-600', page: 'clients' as NavPage },
+    { label: 'Connected Accounts', hint: 'Social media accounts with valid OAuth tokens ready for publishing', value: data.cards.totalConnectedAccounts, icon: Share2, accent: 'bg-sky-50 text-sky-600', page: 'accounts' as NavPage },
+    { label: 'Scheduled Posts', hint: 'Posts queued in MySQL & Redis/BullMQ for future automatic publishing', value: data.cards.totalScheduledPosts, icon: Clock, accent: 'bg-violet-50 text-violet-600', page: 'calendar' as NavPage },
+    { label: 'Published Posts', hint: 'Posts successfully published to Facebook, Instagram, or LinkedIn', value: data.cards.publishedPosts, icon: CheckCircle2, accent: 'bg-emerald-50 text-emerald-600', page: 'posts' as NavPage },
+    { label: 'Pending Approval', hint: 'Posts awaiting manager or client review before scheduling', value: data.cards.pendingApprovalPosts, icon: AlertTriangle, accent: 'bg-amber-50 text-amber-600', page: 'approvals' as NavPage },
+    { label: 'Draft Posts', hint: 'Unscheduled work-in-progress posts saved as drafts', value: data.cards.draftPosts, icon: FileEdit, accent: 'bg-slate-100 text-slate-600', page: 'posts' as NavPage },
+  ];
+
+  const chartData = Object.entries(data.platformStats).map(([platform, stats]) => ({
+    platform,
+    Published: stats.published,
+    Scheduled: stats.scheduled,
+    Failed: stats.failed,
+    Draft: stats.draft,
+  }));
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 
   return (
     <div className="space-y-6">
@@ -112,6 +147,7 @@ export function DashboardPage({
         })}
       </div>
 
+<<<<<<< HEAD
       <button
         onClick={() => onNavigate('inbox')}
         className="group flex w-full flex-wrap items-center justify-between gap-4 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50 to-white p-5 text-left shadow-2xs transition hover:border-indigo-300 hover:shadow-md"
@@ -132,12 +168,18 @@ export function DashboardPage({
         </span>
       </button>
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs xl:col-span-2">
           <div className="mb-4">
             <h2 className="text-sm font-bold text-slate-900">Platform-Wise Publishing Statistics</h2>
             <p className="text-xs text-slate-500">
+<<<<<<< HEAD
               Destination status distribution across Meta (Facebook & Instagram)
+=======
+              Destination status distribution across Facebook, Instagram & LinkedIn
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
             </p>
           </div>
           <SimpleGroupedBarChart
@@ -190,17 +232,24 @@ export function DashboardPage({
           </button>
         </div>
 
+<<<<<<< HEAD
         {data.upcomingPosts.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
             No upcoming scheduled posts yet.
           </div>
         ) : (
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
                 <th className="pb-3 pr-4">Campaign / Post</th>
+<<<<<<< HEAD
                 <th className="pb-3 pr-4">Branch</th>
+=======
+                <th className="pb-3 pr-4">Client</th>
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
                 <th className="pb-3 pr-4">Target Accounts</th>
                 <th className="pb-3 pr-4">Scheduled Time</th>
                 <th className="pb-3">Status</th>
@@ -231,7 +280,10 @@ export function DashboardPage({
             </tbody>
           </table>
         </div>
+<<<<<<< HEAD
         )}
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       </div>
     </div>
   );

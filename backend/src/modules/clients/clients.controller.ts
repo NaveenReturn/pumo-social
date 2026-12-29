@@ -20,7 +20,11 @@ export async function list(req: Request, res: Response, next: NextFunction) {
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
     const client = await clientsService.createClient(req.user!, req.body);
+<<<<<<< HEAD
     sendSuccess(res, client, 'Branch created', 201);
+=======
+    sendSuccess(res, client, 'Client created', 201);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }
@@ -38,7 +42,11 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     const client = await clientsService.updateClient(req.user!, String(req.params.clientId), req.body);
+<<<<<<< HEAD
     sendSuccess(res, client, 'Branch updated');
+=======
+    sendSuccess(res, client, 'Client updated');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }
@@ -51,7 +59,11 @@ export async function deactivate(req: Request, res: Response, next: NextFunction
       String(req.params.clientId),
       false
     );
+<<<<<<< HEAD
     sendSuccess(res, client, 'Branch deactivated');
+=======
+    sendSuccess(res, client, 'Client deactivated');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }
@@ -64,7 +76,11 @@ export async function activate(req: Request, res: Response, next: NextFunction) 
       String(req.params.clientId),
       true
     );
+<<<<<<< HEAD
     sendSuccess(res, client, 'Branch activated');
+=======
+    sendSuccess(res, client, 'Client activated');
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   } catch (err) {
     next(err);
   }

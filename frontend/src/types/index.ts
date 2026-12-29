@@ -40,8 +40,11 @@ export interface ClientItem {
   clientCode: string;
   name: string;
   slug: string;
+<<<<<<< HEAD
   city?: string | null;
   country?: string | null;
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   industry?: string | null;
   website?: string | null;
   contactName?: string | null;
@@ -87,7 +90,10 @@ export interface PlatformSpec {
   eligibilityNotes: string;
   appReviewNotes: string;
   configured: boolean;
+<<<<<<< HEAD
   envTokenConfigured?: boolean;
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 }
 
 export interface MediaFolder {
@@ -262,7 +268,10 @@ export interface AnalyticsReport {
 
 export type NavPage =
   | 'dashboard'
+<<<<<<< HEAD
   | 'inbox'
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   | 'clients'
   | 'accounts'
   | 'composer'

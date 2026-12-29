@@ -9,7 +9,11 @@ export function SimpleGroupedBarChart({
   labelKey,
   series,
 }: {
+<<<<<<< HEAD
   data: Array<Record<string, string | number | null | undefined>>;
+=======
+  data: Array<Record<string, any>>;
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   labelKey: string;
   series: BarChartSeries[];
 }) {
@@ -63,7 +67,11 @@ export function SimpleTrendChart({
   labelKey,
   series,
 }: {
+<<<<<<< HEAD
   data: Array<Record<string, string | number | null | undefined>>;
+=======
+  data: Array<Record<string, any>>;
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   labelKey: string;
   series: BarChartSeries[];
 }) {

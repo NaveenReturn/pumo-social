@@ -15,6 +15,7 @@ function slugify(input: string): string {
   );
 }
 
+<<<<<<< HEAD
 const defaultBranchLocations: Record<string, { city: string; country: string }> = {
   'Pumo Technovation Gandhipuram': { city: 'Coimbatore', country: 'India' },
   'Pumo Technovation Race Course': { city: 'Coimbatore', country: 'India' },
@@ -25,6 +26,8 @@ const defaultBranchLocations: Record<string, { city: string; country: string }> 
   'Pumo Technovation Velacherry': { city: 'Chennai', country: 'India' },
 };
 
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
 async function generateUniqueClientCode(): Promise<string> {
   const count = await prisma.client.count();
   let seq = count + 1001;
@@ -83,8 +86,11 @@ export async function createClient(
   user: AuthenticatedUser,
   data: {
     name: string;
+<<<<<<< HEAD
     city?: string;
     country?: string;
+=======
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
     industry?: string;
     website?: string;
     logoUrl?: string;
@@ -97,9 +103,13 @@ export async function createClient(
   }
 ) {
   const clientCode = await generateUniqueClientCode();
+<<<<<<< HEAD
   const name = data.name.trim();
   const locationDefaults = defaultBranchLocations[name];
   const baseSlug = slugify(name);
+=======
+  const baseSlug = slugify(data.name);
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
   const slug = `${baseSlug}-${clientCode.toLowerCase()}`;
 
   const client = await prisma.client.create({
@@ -107,9 +117,13 @@ export async function createClient(
       agencyId: user.agencyId,
       clientCode,
       slug,
+<<<<<<< HEAD
       name,
       city: data.city?.trim() || locationDefaults?.city || null,
       country: data.country?.trim() || locationDefaults?.country || null,
+=======
+      name: data.name.trim(),
+>>>>>>> 909a03b95b012763836c78342e9174df34760d4a
       industry: data.industry || null,
       website: data.website || null,
       logoUrl: data.logoUrl || null,
