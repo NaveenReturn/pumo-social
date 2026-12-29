@@ -2,7 +2,13 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient, PlatformType, RoleCode } from '@prisma/client';
 
-const prisma = new PrismaClient();
+const databaseUrl =
+  process.env.DATABASE_URL?.trim() ||
+  `mysql://${encodeURIComponent(process.env.DB_USER || 'root')}:${encodeURIComponent(process.env.DB_PASSWORD || '')}@${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || '3306'}/${process.env.DB_NAME || 'social_automation'}`;
+
+const prisma = new PrismaClient({
+  datasources: { db: { url: databaseUrl } },
+});
 
 const PERMISSIONS: Array<{ code: string; name: string; module: string; description: string }> = [
   // Clients

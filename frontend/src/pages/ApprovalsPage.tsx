@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, MessageSquare } from 'lucide-react';
 import type { ApprovalItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -22,15 +22,18 @@ export function ApprovalsPage({
   const [rejectTarget, setRejectTarget] = useState<ApprovalItem | null>(null);
   const [rejectReason, setRejectReason] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     const qs = selectedClientId ? `?clientId=${encodeURIComponent(selectedClientId)}&limit=50` : '?limit=50';
     const res = await apiRequest<ApprovalItem[]>(`/approvals${qs}`);
     setApprovals(res.data);
-  }
+  }, [selectedClientId]);
 
   useEffect(() => {
-    load();
-  }, [selectedClientId]);
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function handleApprove(item: ApprovalItem) {
     try {
@@ -41,8 +44,8 @@ export function ApprovalsPage({
       notify('Post approved!');
       await load();
       onApprovalsChanged();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to approve post', 'error');
     }
   }
 
@@ -61,8 +64,8 @@ export function ApprovalsPage({
       setRejectReason('');
       await load();
       onApprovalsChanged();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to reject post', 'error');
     }
   }
 

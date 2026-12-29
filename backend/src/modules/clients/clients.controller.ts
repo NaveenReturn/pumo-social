@@ -20,7 +20,7 @@ export async function list(req: Request, res: Response, next: NextFunction) {
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
     const client = await clientsService.createClient(req.user!, req.body);
-    sendSuccess(res, client, 'Client created', 201);
+    sendSuccess(res, client, 'Branch created', 201);
   } catch (err) {
     next(err);
   }
@@ -38,7 +38,7 @@ export async function getById(req: Request, res: Response, next: NextFunction) {
 export async function update(req: Request, res: Response, next: NextFunction) {
   try {
     const client = await clientsService.updateClient(req.user!, String(req.params.clientId), req.body);
-    sendSuccess(res, client, 'Client updated');
+    sendSuccess(res, client, 'Branch updated');
   } catch (err) {
     next(err);
   }
@@ -51,7 +51,7 @@ export async function deactivate(req: Request, res: Response, next: NextFunction
       String(req.params.clientId),
       false
     );
-    sendSuccess(res, client, 'Client deactivated');
+    sendSuccess(res, client, 'Branch deactivated');
   } catch (err) {
     next(err);
   }
@@ -64,7 +64,7 @@ export async function activate(req: Request, res: Response, next: NextFunction) 
       String(req.params.clientId),
       true
     );
-    sendSuccess(res, client, 'Client activated');
+    sendSuccess(res, client, 'Branch activated');
   } catch (err) {
     next(err);
   }

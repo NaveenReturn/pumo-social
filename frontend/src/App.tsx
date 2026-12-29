@@ -63,7 +63,7 @@ function AppShell() {
     try {
       const [cRes, aRes] = await Promise.all([
         apiRequest<ClientItem[]>('/clients?limit=100'),
-        apiRequest<any[]>('/approvals?decision=PENDING&limit=1'),
+        apiRequest<unknown[]>('/approvals?decision=PENDING&limit=1'),
       ]);
       setClients(cRes.data || []);
       setPendingApprovals(aRes.meta?.total || 0);
@@ -75,7 +75,10 @@ function AppShell() {
   }, [user]);
 
   useEffect(() => {
-    loadGlobalData();
+    const timer = window.setTimeout(() => {
+      void loadGlobalData();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadGlobalData]);
 
   if (loading) {

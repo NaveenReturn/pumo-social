@@ -1,7 +1,8 @@
 import { Queue } from 'bullmq';
-import { createBullMQConnection } from '../config/redis';
+import { createBullMQConnection, isRedisEnabled } from '../config/redis';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
+import { ServiceUnavailableError } from '../utils/errors';
 import { QUEUE_NAMES } from './queueNames';
 
 export interface AnalyticsSyncJobData {
@@ -10,21 +11,29 @@ export interface AnalyticsSyncJobData {
   daysBack?: number;
 }
 
-export const analyticsQueue = new Queue<AnalyticsSyncJobData>(QUEUE_NAMES.ANALYTICS_SYNC, {
-  connection: createBullMQConnection(),
-  defaultJobOptions: {
-    attempts: 3,
-    backoff: { type: 'exponential', delay: 60_000 },
-    removeOnComplete: { count: 200, age: 7 * 24 * 3600 },
-    removeOnFail: { count: 500, age: 14 * 24 * 3600 },
-  },
-});
+export const analyticsQueue: Queue<AnalyticsSyncJobData> | null = isRedisEnabled
+  ? new Queue<AnalyticsSyncJobData>(QUEUE_NAMES.ANALYTICS_SYNC, {
+      connection: createBullMQConnection(),
+      defaultJobOptions: {
+        attempts: 3,
+        backoff: { type: 'exponential', delay: 60_000 },
+        removeOnComplete: { count: 200, age: 7 * 24 * 3600 },
+        removeOnFail: { count: 500, age: 14 * 24 * 3600 },
+      },
+    })
+  : null;
 
 export async function enqueueAnalyticsSync(data: AnalyticsSyncJobData = {}) {
+  if (!analyticsQueue) {
+    throw new ServiceUnavailableError(
+      'Redis is disabled (REDIS_ENABLED=false). Start Redis to run background analytics sync.'
+    );
+  }
   return analyticsQueue.add('sync-analytics', data);
 }
 
 export async function registerRecurringAnalyticsSync(): Promise<void> {
+  if (!analyticsQueue) return;
   try {
     await analyticsQueue.add(
       'scheduled-analytics-sync',

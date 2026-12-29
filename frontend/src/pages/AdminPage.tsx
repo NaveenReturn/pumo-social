@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, UserPlus, RotateCcw, Server, Shield, FileClock } from 'lucide-react';
 import { apiRequest } from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -8,16 +8,62 @@ import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
 
+interface AdminQueueStat {
+  name: string;
+  counts: { waiting: number; delayed: number; active: number; failed: number };
+}
+
+interface AdminJobRow {
+  id: string;
+  postId: string;
+  scheduledFor: string;
+  attempts: number;
+  maxAttempts: number;
+  status: string;
+  lastError?: string | null;
+  client?: { name: string };
+  post?: { title?: string | null };
+  postDestination?: { platformType: 'FACEBOOK' | 'INSTAGRAM' | 'LINKEDIN' };
+}
+
+interface AdminUserRow {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  timezone: string;
+  isActive: boolean;
+  role?: { name: string };
+}
+
+interface AdminAuditLogRow {
+  id: string;
+  createdAt: string;
+  action: string;
+  resourceType: string;
+  user?: { firstName: string; lastName: string } | null;
+  client?: { name: string } | null;
+}
+
+interface AdminSettingRow {
+  id: string;
+  key: string;
+  description?: string | null;
+  value: unknown;
+}
+
+type AdminSubTab = 'jobs' | 'users' | 'audit' | 'settings';
+
 export function AdminPage() {
   const { can } = useAuth();
   const { notify } = useToast();
-  const [subTab, setSubTab] = useState<'jobs' | 'users' | 'audit' | 'settings'>('jobs');
+  const [subTab, setSubTab] = useState<AdminSubTab>('jobs');
 
-  const [queues, setQueues] = useState<any[]>([]);
-  const [jobs, setJobs] = useState<any[]>([]);
-  const [users, setUsers] = useState<any[]>([]);
-  const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [settings, setSettings] = useState<any[]>([]);
+  const [queues, setQueues] = useState<AdminQueueStat[]>([]);
+  const [jobs, setJobs] = useState<AdminJobRow[]>([]);
+  const [users, setUsers] = useState<AdminUserRow[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AdminAuditLogRow[]>([]);
+  const [settings, setSettings] = useState<AdminSettingRow[]>([]);
 
   const [userModalOpen, setUserModalOpen] = useState(false);
   const [newUser, setNewUser] = useState({
@@ -28,41 +74,47 @@ export function AdminPage() {
     roleCode: 'CONTENT_CREATOR',
   });
 
-  async function loadTab() {
+  const loadTab = useCallback(async () => {
     try {
       if (subTab === 'jobs' && can('jobs:monitor')) {
-        const res = await apiRequest('/admin/jobs?limit=30');
+        const res = await apiRequest<AdminJobRow[]>('/admin/jobs?limit=30');
         setJobs(res.data);
-        setQueues(res.meta?.queues || []);
+        setQueues((res.meta?.queues as AdminQueueStat[]) || []);
       } else if (subTab === 'users' && can('users:read')) {
-        const res = await apiRequest('/admin/users?limit=50');
+        const res = await apiRequest<AdminUserRow[]>('/admin/users?limit=50');
         setUsers(res.data);
       } else if (subTab === 'audit' && can('audit:read')) {
-        const res = await apiRequest('/admin/audit-logs?limit=40');
+        const res = await apiRequest<AdminAuditLogRow[]>('/admin/audit-logs?limit=40');
         setAuditLogs(res.data);
       } else if (subTab === 'settings' && can('settings:manage')) {
-        const res = await apiRequest('/admin/settings');
+        const res = await apiRequest<AdminSettingRow[]>('/admin/settings');
         setSettings(res.data);
       }
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to load admin data', 'error');
     }
-  }
+  }, [subTab, can, notify]);
 
   useEffect(() => {
-    loadTab();
-  }, [subTab]);
+    const timer = window.setTimeout(() => {
+      void loadTab();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadTab]);
 
   async function handleReconcile() {
     try {
-      const res = await apiRequest('/admin/jobs/reconcile', { method: 'POST' });
+      const res = await apiRequest<{ reEnqueued: number; recoveredStale: number }>(
+        '/admin/jobs/reconcile',
+        { method: 'POST' }
+      );
       notify(
         `Reconciled: ${res.data.reEnqueued} re-enqueued, ${res.data.recoveredStale} stale recovered`,
         'info'
       );
       await loadTab();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to reconcile jobs', 'error');
     }
   }
 
@@ -71,8 +123,8 @@ export function AdminPage() {
       await apiRequest(`/admin/jobs/${jobId}/retry`, { method: 'POST' });
       notify('Job requeued in BullMQ');
       await loadTab();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to retry job', 'error');
     }
   }
 
@@ -84,8 +136,8 @@ export function AdminPage() {
       setNewUser({ firstName: '', lastName: '', email: '', password: '', roleCode: 'CONTENT_CREATOR' });
       notify('Team member created');
       await loadTab();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to create user', 'error');
     }
   }
 
@@ -103,7 +155,7 @@ export function AdminPage() {
           return (
             <HintAbbr key={item.key} title={item.hint}>
               <button
-                onClick={() => setSubTab(item.key as any)}
+                onClick={() => setSubTab(item.key as AdminSubTab)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
                   subTab === item.key
                     ? 'bg-slate-900 text-white shadow-sm'

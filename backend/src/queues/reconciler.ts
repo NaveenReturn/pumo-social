@@ -1,6 +1,6 @@
 import { ConnectionStatus, DestinationStatus, JobStatus, NotificationType } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { redisClient } from '../config/redis';
+import { isRedisEnabled, redisClient } from '../config/redis';
 import { env } from '../config/env';
 import { logger } from '../config/logger';
 import { publishQueue } from './publish.queue';
@@ -19,6 +19,10 @@ export async function runJobReconciliation(): Promise<{
   upcomingNotified: number;
   expiringTokensNotified: number;
 }> {
+  if (!isRedisEnabled || !publishQueue || !redisClient) {
+    return { reEnqueued: 0, recoveredStale: 0, upcomingNotified: 0, expiringTokensNotified: 0 };
+  }
+
   if (isReconciling) {
     return { reEnqueued: 0, recoveredStale: 0, upcomingNotified: 0, expiringTokensNotified: 0 };
   }
@@ -219,6 +223,10 @@ export async function runJobReconciliation(): Promise<{
 }
 
 export function startJobReconciler(): void {
+  if (!isRedisEnabled || !publishQueue || !redisClient) {
+    logger.warn('REDIS_ENABLED=false -> skipping MySQL -> BullMQ job reconciler');
+    return;
+  }
   if (reconcilerTimer) return;
   runJobReconciliation().catch(() => undefined);
   reconcilerTimer = setInterval(() => {

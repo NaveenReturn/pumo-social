@@ -102,3 +102,16 @@ export async function disconnect(req: Request, res: Response, next: NextFunction
     next(err);
   }
 }
+
+export async function syncMetaEnvToken(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await service.syncMetaAccountsFromEnvToken(req.user!, req.body.clientId);
+    sendSuccess(
+      res,
+      result,
+      `Connected ${result.connectedAccounts.length} Meta account(s) from backend token`
+    );
+  } catch (err) {
+    next(err);
+  }
+}

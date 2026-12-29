@@ -4,7 +4,7 @@ import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './config/logger';
 import { disconnectPrisma } from './config/prisma';
-import { closeRedis } from './config/redis';
+import { closeRedis, isRedisEnabled } from './config/redis';
 import { closeAllQueues, startJobReconciler, stopJobReconciler } from './queues';
 import { startAllWorkers } from './workers';
 
@@ -12,9 +12,11 @@ async function bootstrap() {
   const app = createApp();
   let embeddedWorkers: Worker[] = [];
 
-  if (env.RUN_EMBEDDED_WORKERS) {
+  if (env.RUN_EMBEDDED_WORKERS && isRedisEnabled) {
     logger.info('RUN_EMBEDDED_WORKERS=true -> starting BullMQ workers inside API process');
     embeddedWorkers = startAllWorkers();
+  } else if (env.RUN_EMBEDDED_WORKERS && !isRedisEnabled) {
+    logger.warn('RUN_EMBEDDED_WORKERS=true ignored because REDIS_ENABLED=false');
   } else {
     // Still run lightweight MySQL -> BullMQ reconciler on API boot so scheduled jobs are recovered
     startJobReconciler();

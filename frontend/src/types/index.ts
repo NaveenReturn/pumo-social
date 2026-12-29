@@ -87,6 +87,7 @@ export interface PlatformSpec {
   eligibilityNotes: string;
   appReviewNotes: string;
   configured: boolean;
+  envTokenConfigured?: boolean;
 }
 
 export interface MediaFolder {

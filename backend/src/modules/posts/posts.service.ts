@@ -14,7 +14,9 @@ import { generateRandomToken } from '../../utils/crypto';
 import { validatePostForPlatform } from '../../utils/mediaValidation';
 import { BadRequestError, ForbiddenError, NotFoundError } from '../../utils/errors';
 import { recordAuditLog } from '../../services/audit.service';
+import { isRedisEnabled } from '../../config/redis';
 import { cancelDestinationJobs, enqueuePublishDestinationJob } from '../../queues';
+import { publishPostDirectlyWithoutRedis } from '../../services/platforms/directPublish.service';
 import { submitPostForApproval } from '../approvals/approvals.service';
 
 interface DestinationInput {
@@ -627,6 +629,28 @@ export async function publishPostNow(user: AuthenticatedUser, postId: string) {
       data: { status: DestinationStatus.SCHEDULED, scheduledAt: now, lastError: null },
     }),
   ]);
+
+  // [Redis disabled] Direct publishing mode: skip BullMQ queue and publish immediately to Facebook
+  if (!isRedisEnabled) {
+    const directResult = await publishPostDirectlyWithoutRedis(post.id);
+
+    await recordAuditLog({
+      userId: user.id,
+      clientId: post.clientId,
+      action: 'post.published_directly',
+      resourceType: 'post',
+      resourceId: post.id,
+      newData: directResult,
+    });
+
+    if (directResult.publishedCount === 0 && directResult.errors.length > 0) {
+      throw new BadRequestError(
+        `Direct publish failed: ${directResult.errors.join(' | ')}`
+      );
+    }
+
+    return getPostById(user, postId);
+  }
 
   for (const dest of targetDestinations) {
     await enqueuePublishDestinationJob({

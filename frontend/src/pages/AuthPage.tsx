@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, Lock, Mail, User as UserIcon, ArrowRight, ShieldCheck } from 'lucide-react';
-import { DEMO_ACCOUNTS, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 
@@ -8,8 +8,8 @@ export function AuthPage() {
   const { login, register } = useAuth();
   const { notify } = useToast();
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login');
-  const [email, setEmail] = useState('admin@agency.local');
-  const [password, setPassword] = useState('ChangeMe123!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -32,8 +32,8 @@ export function AuthPage() {
         notify(res.message || 'Password reset instructions sent', 'info');
         setMode('login');
       }
-    } catch (err: any) {
-      notify(err.message || 'Authentication failed', 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Authentication failed', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -55,7 +55,7 @@ export function AuthPage() {
 
         <div className="max-w-lg space-y-6">
           <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-200">
-            <Sparkles className="h-3.5 w-3.5" /> Multi-Client Publishing • Meta & LinkedIn APIs
+            <Sparkles className="h-3.5 w-3.5" /> Multi-Client Publishing • Meta Graph API
           </div>
           <h1 className="text-4xl font-extrabold leading-tight tracking-tight">
             Schedule, approve, and automate every client brand from one command center.
@@ -186,26 +186,6 @@ export function AuthPage() {
                 Forgot password?
               </button>
             )}
-          </div>
-
-          {/* Instant Demo Switcher */}
-          <div className="border-t border-slate-100 pt-4">
-            <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              One-Click Demo Access
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => login(acc.email, acc.password).then(() => notify(`Signed in as ${acc.label}`))}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                >
-                  <div>{acc.label}</div>
-                  <div className="truncate text-[10px] font-normal text-slate-400">{acc.email}</div>
-                </button>
-              ))}
-            </div>
           </div>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Queue } from 'bullmq';
 import { JobStatus } from '@prisma/client';
-import { createBullMQConnection } from '../config/redis';
+import { createBullMQConnection, isRedisEnabled } from '../config/redis';
 import { prisma } from '../config/prisma';
 import { logger } from '../config/logger';
 import { QUEUE_NAMES } from './queueNames';
@@ -13,18 +13,20 @@ export interface PublishJobData {
   idempotencyKey: string;
 }
 
-export const publishQueue = new Queue<PublishJobData>(QUEUE_NAMES.POST_PUBLISHING, {
-  connection: createBullMQConnection(),
-  defaultJobOptions: {
-    attempts: 5,
-    backoff: {
-      type: 'exponential',
-      delay: 30_000,
-    },
-    removeOnComplete: { count: 1000, age: 7 * 24 * 3600 },
-    removeOnFail: { count: 2000, age: 30 * 24 * 3600 },
-  },
-});
+export const publishQueue: Queue<PublishJobData> | null = isRedisEnabled
+  ? new Queue<PublishJobData>(QUEUE_NAMES.POST_PUBLISHING, {
+      connection: createBullMQConnection(),
+      defaultJobOptions: {
+        attempts: 5,
+        backoff: {
+          type: 'exponential',
+          delay: 30_000,
+        },
+        removeOnComplete: { count: 1000, age: 7 * 24 * 3600 },
+        removeOnFail: { count: 2000, age: 30 * 24 * 3600 },
+      },
+    })
+  : null;
 
 export async function enqueuePublishDestinationJob(params: {
   postId: string;
@@ -73,6 +75,14 @@ export async function enqueuePublishDestinationJob(params: {
     },
   });
 
+  if (!publishQueue) {
+    logger.warn(
+      { scheduledJobId: dbJob.id },
+      'REDIS_ENABLED=false -> publish job saved in MySQL as PENDING until Redis is enabled'
+    );
+    return dbJob;
+  }
+
   try {
     await publishQueue.add(
       'publish-destination',
@@ -106,6 +116,7 @@ export async function enqueuePublishDestinationJob(params: {
 }
 
 export async function cancelBullMQJobById(bullmqJobId: string): Promise<void> {
+  if (!publishQueue) return;
   try {
     const job = await publishQueue.getJob(bullmqJobId);
     if (job) {

@@ -16,23 +16,37 @@ export function AnalyticsPage({
   selectedClientId: string;
 }) {
   const { notify } = useToast();
-  const [clientId, setClientId] = useState(selectedClientId || clients[0]?.id || '');
+  const [manualClientId, setManualClientId] = useState('');
   const [report, setReport] = useState<AnalyticsReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [syncing, setSyncing] = useState(false);
 
-  useEffect(() => {
-    if (selectedClientId) setClientId(selectedClientId);
-    else if (!clientId && clients[0]) setClientId(clients[0].id);
-  }, [selectedClientId, clients]);
+  const clientId = selectedClientId || manualClientId || clients[0]?.id || '';
 
-  async function load() {
+  useEffect(() => {
     if (!clientId) return;
-    const res = await apiRequest<AnalyticsReport>(`/analytics/clients/${clientId}`);
-    setReport(res.data);
-  }
-
-  useEffect(() => {
-    load();
+    let active = true;
+    const timer = window.setTimeout(() => {
+      setLoading(true);
+      setError('');
+      apiRequest<AnalyticsReport>(`/analytics/clients/${clientId}`)
+        .then((res) => {
+          if (active) setReport(res.data);
+        })
+        .catch((err: unknown) => {
+          if (!active) return;
+          setError(err instanceof Error ? err.message : 'Failed to load analytics report');
+          setReport(null);
+        })
+        .finally(() => {
+          if (active) setLoading(false);
+        });
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
   }, [clientId]);
 
   async function handleSync() {
@@ -41,14 +55,30 @@ export function AnalyticsPage({
     try {
       await apiRequest(`/analytics/clients/${clientId}/sync`, { method: 'POST' });
       notify('Analytics sync job queued in BullMQ');
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to sync analytics', 'error');
     } finally {
       setSyncing(false);
     }
   }
 
-  if (!report) {
+  if (clients.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+        Create a branch and connect a Meta account to view analytics.
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm text-rose-700">
+        {error}
+      </div>
+    );
+  }
+
+  if (loading || !report) {
     return <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-400">Loading analytics...</div>;
   }
 
@@ -61,7 +91,11 @@ export function AnalyticsPage({
     { label: 'Comments', hint: 'Total comments reported by connected platform APIs', value: report.summary.comments },
   ];
 
-  const platformChartData = report.platformBreakdown.map((p) => ({
+  const metaBreakdown = report.platformBreakdown.filter(
+    (p) => p.platform === 'FACEBOOK' || p.platform === 'INSTAGRAM'
+  );
+
+  const platformChartData = metaBreakdown.map((p) => ({
     platform: p.platform,
     Reach: p.reach ?? 0,
     Impressions: p.impressions ?? 0,
@@ -80,7 +114,7 @@ export function AnalyticsPage({
         <div className="flex items-center gap-3">
           <select
             value={clientId}
-            onChange={(e) => setClientId(e.target.value)}
+            onChange={(e) => setManualClientId(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800"
           >
             {clients.map((c) => (
@@ -196,7 +230,7 @@ export function AnalyticsPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {report.platformBreakdown.map((p) => (
+              {metaBreakdown.map((p) => (
                 <tr key={p.platform}>
                   <td className="py-3 pr-4"><PlatformBadge platform={p.platform} size="xs" /></td>
                   <td className="py-3 pr-4 font-semibold">{p.postsPublished ?? 'Unavailable'}</td>

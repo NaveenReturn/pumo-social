@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   Sparkles,
   Image as ImageIcon,
-  Calendar,
+  // Calendar, // [Schedule disabled while Redis is not connected]
   Send,
   Save,
   CheckCircle2,
@@ -22,14 +22,14 @@ import { useToast } from '../context/ToastContext';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
-import { ScheduleDatePicker } from '../components/ScheduleDatePicker';
+// import { ScheduleDatePicker } from '../components/ScheduleDatePicker'; // [Schedule disabled while Redis is not connected]
 import { getBranchOptionLabel } from '../utils/branchLocation';
 
+const META_PLATFORMS: PlatformType[] = ['FACEBOOK', 'INSTAGRAM'];
 const QUICK_EMOJIS = ['🚀', '✨', '🔥', '☕', '💪', '🎉', '📣', '💡', '❤️', '👇', '✅', '📈'];
-const CHAR_LIMITS: Record<PlatformType, number> = {
+const CHAR_LIMITS: Record<'FACEBOOK' | 'INSTAGRAM', number> = {
   FACEBOOK: 63206,
   INSTAGRAM: 2200,
-  LINKEDIN: 3000,
 };
 
 export function ComposerPage({
@@ -42,25 +42,27 @@ export function ComposerPage({
   onNavigate: (page: NavPage) => void;
 }) {
   const { notify } = useToast();
-  const [clientId, setClientId] = useState(selectedClientId || clients[0]?.id || '');
+  const [manualClientId, setManualClientId] = useState('');
+  const clientId = selectedClientId || manualClientId || clients[0]?.id || '';
   const [accounts, setAccounts] = useState<SocialAccountItem[]>([]);
   const [mediaLibrary, setMediaLibrary] = useState<MediaAsset[]>([]);
 
   const [title, setTitle] = useState('');
   const [baseCaption, setBaseCaption] = useState('');
-  const [hashtags, setHashtags] = useState<string[]>(['#AgencyMarketing', '#BrandGrowth']);
+  const [hashtags, setHashtags] = useState<string[]>([]);
   const [hashtagInput, setHashtagInput] = useState('');
   const [linkUrl, setLinkUrl] = useState('');
   const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
   const [selectedMedia, setSelectedMedia] = useState<MediaAsset[]>([]);
   const [platformOverrides, setPlatformOverrides] = useState<Partial<Record<PlatformType, string>>>({});
   const [activeCaptionTab, setActiveCaptionTab] = useState<'BASE' | PlatformType>('BASE');
-  const [previewPlatform, setPreviewPlatform] = useState<PlatformType>('INSTAGRAM');
-  const [scheduledAt, setScheduledAt] = useState(() => {
-    const d = new Date(Date.now() + 24 * 3600 * 1000);
-    return d.toISOString().slice(0, 16);
-  });
-  const [timezone, setTimezone] = useState('Asia/Kolkata');
+  const [previewPlatform, setPreviewPlatform] = useState<PlatformType>('FACEBOOK');
+  // [Schedule disabled while Redis is not connected]
+  // const [scheduledAt, setScheduledAt] = useState(() => {
+  //   const d = new Date(Date.now() + 24 * 3600 * 1000);
+  //   return d.toISOString().slice(0, 16);
+  // });
+  const [timezone] = useState('Asia/Kolkata');
   const [submitting, setSubmitting] = useState(false);
 
   // Modals
@@ -71,24 +73,30 @@ export function ComposerPage({
   const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
-    if (selectedClientId) setClientId(selectedClientId);
-  }, [selectedClientId]);
-
-  useEffect(() => {
     if (!clientId) return;
+    let active = true;
     Promise.all([
       apiRequest<SocialAccountItem[]>(`/social-accounts?clientId=${clientId}`),
       apiRequest<MediaAsset[]>(`/media?clientId=${clientId}&limit=50`),
-    ]).then(([accRes, medRes]) => {
-      setAccounts(accRes.data);
-      setMediaLibrary(medRes.data);
-      setSelectedAccountIds(
-        accRes.data.filter((a) => a.connectionStatus === 'CONNECTED').slice(0, 2).map((a) => a.id)
-      );
-      if (medRes.data[0]) setSelectedMedia([medRes.data[0]]);
-      else setSelectedMedia([]);
-    });
-  }, [clientId]);
+    ])
+      .then(([accRes, medRes]) => {
+        if (!active) return;
+        const metaAccounts = (accRes.data || []).filter((a) => META_PLATFORMS.includes(a.platformType));
+        setAccounts(metaAccounts);
+        setMediaLibrary(medRes.data || []);
+        const connected = metaAccounts.filter((a) => a.connectionStatus === 'CONNECTED');
+        setSelectedAccountIds(connected.map((a) => a.id));
+        if (connected[0]) setPreviewPlatform(connected[0].platformType);
+        setSelectedMedia([]);
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        notify(err instanceof Error ? err.message : 'Failed to load branch Meta accounts', 'error');
+      });
+    return () => {
+      active = false;
+    };
+  }, [clientId, notify]);
 
   const activeClient = clients.find((c) => c.id === clientId);
   const selectedAccounts = accounts.filter((a) => selectedAccountIds.includes(a.id));
@@ -126,8 +134,8 @@ export function ComposerPage({
       setMediaLibrary((prev) => [res.data, ...prev]);
       setSelectedMedia((prev) => [...prev, res.data]);
       notify('Media uploaded & attached to post');
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to upload media', 'error');
     }
   }
 
@@ -152,7 +160,8 @@ export function ComposerPage({
           linkUrl: linkUrl || null,
           action,
           timezone,
-          scheduledAt: action === 'schedule' ? new Date(scheduledAt).toISOString() : null,
+          // [Schedule disabled while Redis is not connected]
+          scheduledAt: null,
           media: selectedMedia.map((m, i) => ({ mediaAssetId: m.id, sortOrder: i })),
           destinations,
         }),
@@ -163,13 +172,11 @@ export function ComposerPage({
           ? 'Post saved as Draft'
           : action === 'submit_for_approval'
             ? 'Post submitted for approval!'
-            : action === 'schedule'
-              ? 'Post scheduled in MySQL & queued in BullMQ!'
-              : 'Post queued for immediate publishing!'
+            : 'Post published directly to Facebook!'
       );
       onNavigate(action === 'submit_for_approval' ? 'approvals' : 'posts');
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to create post', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -191,8 +198,8 @@ export function ComposerPage({
       setBaseCaption(res.data.content);
       setAiOpen(false);
       notify('AI caption generated!');
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to generate AI caption', 'error');
     } finally {
       setAiLoading(false);
     }
@@ -216,7 +223,7 @@ export function ComposerPage({
               <label className="mb-1.5 block text-xs font-bold text-slate-700">Branch Workspace</label>
               <select
                 value={clientId}
-                onChange={(e) => setClientId(e.target.value)}
+                onChange={(e) => setManualClientId(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium focus:border-indigo-500 focus:outline-none"
               >
                 {clients.map((c) => (
@@ -241,6 +248,18 @@ export function ComposerPage({
             <label className="mb-2 block text-xs font-bold text-slate-700">
               Publish Destinations ({selectedAccountIds.length} selected)
             </label>
+            {accounts.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-slate-200 bg-slate-50 px-3.5 py-3 text-xs text-slate-500">
+                <span>No connected Meta (Facebook / Instagram) accounts for this branch yet.</span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('accounts')}
+                  className="font-semibold text-indigo-600 hover:underline"
+                >
+                  Connect Meta Account →
+                </button>
+              </div>
+            ) : (
             <div className="flex flex-wrap gap-2">
               {accounts.map((acc) => {
                 const checked = selectedAccountIds.includes(acc.id);
@@ -271,6 +290,7 @@ export function ComposerPage({
                 );
               })}
             </div>
+            )}
           </div>
         </div>
 
@@ -278,7 +298,7 @@ export function ComposerPage({
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-              {(['BASE', 'FACEBOOK', 'INSTAGRAM', 'LINKEDIN'] as const).map((t) => (
+              {(['BASE', 'FACEBOOK', 'INSTAGRAM'] as const).map((t) => (
                 <HintAbbr
                   key={t}
                   title={
@@ -344,7 +364,7 @@ export function ComposerPage({
               ))}
             </div>
             <div className="flex items-center gap-2 text-[11px] font-semibold">
-              {(['INSTAGRAM', 'LINKEDIN', 'FACEBOOK'] as PlatformType[]).map((p) => {
+              {(['INSTAGRAM', 'FACEBOOK'] as const).map((p) => {
                 const len = (platformOverrides[p] ?? baseCaption).length;
                 const over = len > CHAR_LIMITS[p];
                 return (
@@ -396,7 +416,7 @@ export function ComposerPage({
 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                Optional Link URL (Facebook / LinkedIn)
+                Optional Link URL (Facebook)
               </label>
               <input
                 value={linkUrl}
@@ -451,8 +471,9 @@ export function ComposerPage({
           )}
         </div>
 
-        {/* Scheduling & Publish Actions */}
+        {/* Publish Actions (Schedule disabled while Redis is not connected) */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4">
+          {/* [Schedule disabled while Redis is not connected]
           <ScheduleDatePicker
             value={scheduledAt}
             onChange={setScheduledAt}
@@ -460,9 +481,10 @@ export function ComposerPage({
             onTimezoneChange={setTimezone}
             label="Schedule Publishing Date & Time"
           />
+          */}
 
           <div className="flex flex-wrap gap-2.5">
-            <HintAbbr title="Save this post as an editable draft without queuing it for publishing">
+            <HintAbbr title="Save this post as an editable draft without publishing it yet">
               <button
                 type="button"
                 disabled={submitting}
@@ -472,7 +494,7 @@ export function ComposerPage({
                 <Save className="h-3.5 w-3.5" /> Save Draft
               </button>
             </HintAbbr>
-            <HintAbbr title="Send this post to the Approval Workflow for manager or branch review before scheduling">
+            <HintAbbr title="Send this post to the Approval Workflow for manager or branch review">
               <button
                 type="button"
                 disabled={submitting}
@@ -482,6 +504,7 @@ export function ComposerPage({
                 <CheckCircle2 className="h-3.5 w-3.5" /> Submit for Approval
               </button>
             </HintAbbr>
+            {/* [Schedule button disabled while Redis is not connected]
             <HintAbbr title="Save post in MySQL and enqueue delayed BullMQ jobs in Redis for automatic publishing at the selected time">
               <button
                 type="button"
@@ -492,7 +515,8 @@ export function ComposerPage({
                 <Calendar className="h-3.5 w-3.5" /> Schedule Post
               </button>
             </HintAbbr>
-            <HintAbbr title="Queue this post for immediate publishing via the background worker right now">
+            */}
+            <HintAbbr title="Publish this post directly to your connected Facebook Page right now">
               <button
                 type="button"
                 disabled={submitting}
@@ -512,7 +536,7 @@ export function ComposerPage({
           <div className="mb-4 flex items-center justify-between">
             <h3 className="text-sm font-bold text-slate-900">Live Post Preview</h3>
             <div className="flex gap-1 rounded-xl bg-slate-100 p-1">
-              {(['INSTAGRAM', 'FACEBOOK', 'LINKEDIN'] as PlatformType[]).map((p) => (
+              {(['FACEBOOK', 'INSTAGRAM'] as PlatformType[]).map((p) => (
                 <button
                   key={p}
                   type="button"
@@ -541,11 +565,11 @@ export function ComposerPage({
                   {previewAccount?.accountName || activeClient?.name || 'Brand Page'}
                 </div>
                 <div className="text-[10.5px] text-slate-400">
-                  {previewPlatform === 'LINKEDIN'
-                    ? 'Company Page • Sponsored / Organic'
-                    : previewPlatform === 'FACEBOOK'
-                      ? 'Facebook Page • Just now'
-                      : `@${previewAccount?.username || 'brand.official'}`}
+                  {previewPlatform === 'FACEBOOK'
+                    ? 'Facebook Page • Preview'
+                    : previewAccount?.username
+                      ? `@${previewAccount.username}`
+                      : 'Instagram Business • Preview'}
                 </div>
               </div>
             </div>
@@ -596,7 +620,7 @@ export function ComposerPage({
             {/* Caption below media on Instagram */}
             {previewPlatform === 'INSTAGRAM' && (
               <div className="whitespace-pre-line px-4 pb-4 text-xs leading-relaxed text-slate-800">
-                <span className="mr-1.5 font-bold">{previewAccount?.username || 'brand.official'}</span>
+                <span className="mr-1.5 font-bold">{previewAccount?.username || previewAccount?.accountName || 'instagram'}</span>
                 {previewCaption}
                 {previewTags && <div className="mt-1 font-medium text-indigo-600">{previewTags}</div>}
               </div>

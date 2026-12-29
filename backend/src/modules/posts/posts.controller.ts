@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import { PlatformType, PostStatus } from '@prisma/client';
 import { parsePagination, sendPaginated, sendSuccess } from '../../utils/response';
+import { publishDirectToMetaFacebook } from '../../services/platforms/metaDirectUpload.service';
+import { recordAuditLog } from '../../services/audit.service';
 import * as service from './posts.service';
 
 export async function list(req: Request, res: Response, next: NextFunction) {
@@ -31,7 +33,11 @@ export async function list(req: Request, res: Response, next: NextFunction) {
 export async function create(req: Request, res: Response, next: NextFunction) {
   try {
     const post = await service.createPost(req.user!, req.body);
-    sendSuccess(res, post, 'Post created', 201);
+    const msg =
+      req.body?.action === 'publish_now'
+        ? 'Post published directly to Facebook'
+        : 'Post created';
+    sendSuccess(res, post, msg, 201);
   } catch (err) {
     next(err);
   }
@@ -72,7 +78,7 @@ export async function schedule(req: Request, res: Response, next: NextFunction) 
 export async function publishNow(req: Request, res: Response, next: NextFunction) {
   try {
     const post = await service.publishPostNow(req.user!, String(req.params.postId));
-    sendSuccess(res, post, 'Post queued for immediate publishing');
+    sendSuccess(res, post, 'Post published directly to Facebook');
   } catch (err) {
     next(err);
   }
@@ -123,6 +129,59 @@ export async function logs(req: Request, res: Response, next: NextFunction) {
   try {
     const items = await service.getPostLogs(req.user!, String(req.params.postId));
     sendSuccess(res, items);
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function metaUpload(req: Request, res: Response, next: NextFunction) {
+  try {
+    const caption =
+      typeof req.body?.caption === 'string'
+        ? req.body.caption
+        : typeof req.body?.message === 'string'
+          ? req.body.message
+          : undefined;
+    const linkUrl = typeof req.body?.linkUrl === 'string' ? req.body.linkUrl : undefined;
+    const imageUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl : undefined;
+    const videoUrl = typeof req.body?.videoUrl === 'string' ? req.body.videoUrl : undefined;
+    const pageId = typeof req.body?.pageId === 'string' ? req.body.pageId : undefined;
+
+    const result = await publishDirectToMetaFacebook({
+      caption,
+      linkUrl,
+      imageUrl,
+      videoUrl,
+      pageId,
+      file: req.file,
+    });
+
+    await recordAuditLog({
+      userId: req.user!.id,
+      action: 'post.meta_direct_uploaded',
+      resourceType: 'post',
+      resourceId: result.externalPostId,
+      metadata: {
+        platform: result.platform,
+        pageId: result.pageId,
+        pageName: result.pageName,
+        mediaType: result.mediaType,
+      },
+    });
+
+    sendSuccess(
+      res,
+      {
+        platform: result.platform,
+        pageId: result.pageId,
+        pageName: result.pageName,
+        mediaType: result.mediaType,
+        externalPostId: result.externalPostId,
+        externalPostUrl: result.externalPostUrl,
+      },
+      'Post published to Meta Facebook Page successfully',
+      201
+    );
   } catch (err) {
     next(err);
   }

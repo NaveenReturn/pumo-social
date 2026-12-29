@@ -20,7 +20,7 @@ import {
   CheckCheck,
 } from 'lucide-react';
 import type { ClientItem, NavPage, NotificationItem } from '../types';
-import { DEMO_ACCOUNTS, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../services/api';
 import { HintAbbr } from '../components/HintAbbr';
@@ -41,7 +41,7 @@ const PAGE_TITLES: Record<NavPage, { title: string; subtitle: string }> = {
   dashboard: { title: 'Agency Command Center', subtitle: 'Overview of branches, accounts, and automated publishing pipelines' },
   inbox: { title: 'Unified Inbox', subtitle: 'Manage Facebook and Instagram messages, comments, and post replies across branches' },
   clients: { title: 'Branch Management', subtitle: 'Manage branch workspaces, approvals, and team access' },
-  accounts: { title: 'Social Media Accounts', subtitle: 'Official OAuth connections for Facebook Pages, Instagram & LinkedIn' },
+  accounts: { title: 'Social Media Accounts', subtitle: 'Meta Graph API connections for Facebook Pages & Instagram Professional accounts' },
   composer: { title: 'Post Composer', subtitle: 'Craft multi-platform posts with live previews, validation & AI' },
   posts: { title: 'Posts & Queue', subtitle: 'Track drafts, scheduled jobs, published results, and retries' },
   media: { title: 'Media Library', subtitle: 'Organize reusable campaign images & videos across branch folders' },
@@ -61,7 +61,7 @@ export function AppLayout({
   pendingApprovalsCount,
   children,
 }: AppLayoutProps) {
-  const { user, health, login, logout, can } = useAuth();
+  const { user, health, logout, can } = useAuth();
   const { notify } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -70,18 +70,21 @@ export function AppLayout({
   const [countryFilter, setCountryFilter] = useState('');
   const [cityFilter, setCityFilter] = useState('');
 
-  async function loadNotifications() {
-    try {
-      const res = await apiRequest<NotificationItem[]>('/notifications?limit=12');
-      setNotifications(res.data || []);
-      setUnreadCount(res.meta?.unreadCount || 0);
-    } catch {
-      // silent
-    }
-  }
-
   useEffect(() => {
-    loadNotifications();
+    let active = true;
+    (async () => {
+      try {
+        const res = await apiRequest<NotificationItem[]>('/notifications?limit=12');
+        if (!active) return;
+        setNotifications(res.data || []);
+        setUnreadCount(res.meta?.unreadCount || 0);
+      } catch {
+        // silent
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, [user?.id, page]);
 
   async function markAllRead() {
@@ -107,7 +110,7 @@ export function AppLayout({
     { key: 'approvals', label: 'Approvals', hint: 'Review, approve, or reject posts submitted by content creators before scheduling', icon: CheckSquare, badge: pendingApprovalsCount },
     { key: 'media', label: 'Media Library', hint: 'Upload, organize in folders, preview, rename, and reuse images and videos', icon: FolderKanban },
     { key: 'clients', label: 'Branches', hint: 'Manage branch workspaces and team member assignments', icon: Users },
-    { key: 'accounts', label: 'Social Accounts', hint: 'Connect/disconnect Facebook Pages, Instagram Professional, and LinkedIn Pages via OAuth', icon: Share2 },
+    { key: 'accounts', label: 'Social Accounts', hint: 'Connect/disconnect Facebook Pages and Instagram Professional accounts via Meta API', icon: Share2 },
     { key: 'analytics', label: 'Analytics & Reports', hint: 'View branch-wise reach, impressions, engagement charts and export CSV/PDF reports', icon: BarChart3 },
     {
       key: 'admin',
@@ -191,42 +194,9 @@ export function AppLayout({
           })}
       </nav>
 
-      {/* Demo Role Switcher */}
+      {/* User Info + Sign Out */}
       <div className="border-t border-white/10 px-4 py-3">
-        <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-          <HintAbbr title="Role-Based Access Control — switch between agency roles to test isolated permissions" dotted>
-            Switch Demo Role (RBAC)
-          </HintAbbr>
-        </div>
-        <div className="grid grid-cols-2 gap-1.5">
-          {DEMO_ACCOUNTS.map((acc) => {
-            const isCurrent = user?.email === acc.email;
-            return (
-              <HintAbbr
-                key={acc.email}
-                title={`Switch session to ${acc.label} (${acc.role}) to preview their allowed permissions and branch access`}
-              >
-                <button
-                  onClick={() =>
-                    login(acc.email, acc.password).then(() =>
-                      notify(`Switched role to ${acc.label}`, 'info')
-                    )
-                  }
-                  className={`w-full truncate rounded-lg border px-2 py-1.5 text-left text-[11px] font-medium transition ${
-                    isCurrent
-                      ? 'border-indigo-400 bg-indigo-500/20 text-white'
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:bg-white/10'
-                  }`}
-                >
-                  {acc.label.split(' ')[0]}
-                </button>
-              </HintAbbr>
-            );
-          })}
-        </div>
-
-        {/* User Info + Sign Out */}
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-white/5 px-2.5 py-2">
+        <div className="flex items-center justify-between rounded-xl bg-white/5 px-2.5 py-2">
           <div className="min-w-0">
             <div className="truncate text-xs font-semibold text-white">
               {user?.firstName} {user?.lastName}
@@ -309,7 +279,13 @@ export function AppLayout({
 
             <div className="flex items-center gap-2.5">
             {/* Live Health Indicator */}
-            <HintAbbr title="Live connection status of MySQL database (permanent source of truth) and Redis (BullMQ job queue)">
+            <HintAbbr
+              title={
+                health?.mysql && !health.redisEnabled
+                  ? 'MySQL database is live. Redis/BullMQ queue is disabled (REDIS_ENABLED=false in backend/.env).'
+                  : 'Live connection status of MySQL database (permanent source of truth) and Redis (BullMQ job queue)'
+              }
+            >
               <div
                 className={`hidden items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold md:inline-flex ${
                   health?.ok
@@ -320,7 +296,13 @@ export function AppLayout({
                 <span
                   className={`h-2 w-2 rounded-full ${health?.ok ? 'bg-emerald-500' : 'bg-rose-500'}`}
                 />
-                {health?.ok ? 'MySQL + Redis Live' : 'Demo Mode Active'}
+                {health?.ok
+                  ? health.redis
+                    ? 'MySQL + Redis Live'
+                    : 'API + MySQL Live'
+                  : health?.mysql
+                    ? 'Redis Offline'
+                    : 'Backend Offline'}
               </div>
             </HintAbbr>
 

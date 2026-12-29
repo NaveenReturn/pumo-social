@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ChevronLeft, ChevronRight, Calendar as CalIcon, Clock, XCircle } from 'lucide-react';
 import type { PostItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -18,26 +18,37 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
   const [platformFilter, setPlatformFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [items, setItems] = useState<PostItem[]>([]);
+  const [error, setError] = useState('');
   const [activePost, setActivePost] = useState<PostItem | null>(null);
   const [rescheduleTime, setRescheduleTime] = useState('');
 
-  async function load() {
-    const params = new URLSearchParams({
-      view,
-      date: anchor.toISOString(),
-      timezone: user?.timezone || 'UTC',
-    });
-    if (selectedClientId) params.set('clientId', selectedClientId);
-    if (platformFilter) params.set('platformType', platformFilter);
-    if (statusFilter) params.set('status', statusFilter);
+  const timezone = user?.timezone || 'UTC';
 
-    const res = await apiRequest<{ items: PostItem[] }>(`/calendar?${params.toString()}`);
-    setItems(res.data.items || []);
-  }
+  const load = useCallback(async () => {
+    setError('');
+    try {
+      const params = new URLSearchParams({
+        view,
+        date: anchor.toISOString(),
+        timezone,
+      });
+      if (selectedClientId) params.set('clientId', selectedClientId);
+      if (platformFilter) params.set('platformType', platformFilter);
+      if (statusFilter) params.set('status', statusFilter);
+
+      const res = await apiRequest<{ items: PostItem[] }>(`/calendar?${params.toString()}`);
+      setItems(res.data.items || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load calendar');
+    }
+  }, [view, anchor, timezone, selectedClientId, platformFilter, statusFilter]);
 
   useEffect(() => {
-    load();
-  }, [view, anchor, selectedClientId, platformFilter, statusFilter]);
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   function shiftDate(dir: -1 | 1) {
     const next = new Date(anchor);
@@ -57,8 +68,8 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
       notify('Post rescheduled!');
       setActivePost(null);
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to reschedule post', 'error');
     }
   }
 
@@ -69,8 +80,8 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
       notify('Scheduled post cancelled');
       setActivePost(null);
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to cancel post', 'error');
     }
   }
 
@@ -146,10 +157,9 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
             onChange={(e) => setPlatformFilter(e.target.value)}
             className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold"
           >
-            <option value="">All Platforms</option>
+            <option value="">All Meta Platforms</option>
             <option value="FACEBOOK">Facebook</option>
             <option value="INSTAGRAM">Instagram</option>
-            <option value="LINKEDIN">LinkedIn</option>
           </select>
 
           <select
@@ -189,6 +199,12 @@ export function CalendarPage({ selectedClientId }: { selectedClientId: string })
           </div>
         </div>
       </div>
+
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          {error}
+        </div>
+      )}
 
       {/* MONTH GRID */}
       {view === 'month' && (

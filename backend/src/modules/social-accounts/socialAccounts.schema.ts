@@ -6,3 +6,9 @@ export const initOAuthSchema = {
     redirectUrl: z.string().url().optional(),
   }),
 };
+
+export const syncMetaEnvTokenSchema = {
+  body: z.object({
+    clientId: z.string().min(1),
+  }),
+};

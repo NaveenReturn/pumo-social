@@ -2,6 +2,8 @@ import IORedis, { RedisOptions } from 'ioredis';
 import { env } from './env';
 import { logger } from './logger';
 
+export const isRedisEnabled = env.REDIS_ENABLED;
+
 export function getRedisConnectionOptions(): RedisOptions {
   return {
     host: env.REDIS_HOST,
@@ -17,20 +19,28 @@ export function getRedisConnectionOptions(): RedisOptions {
   };
 }
 
-export const redisClient = new IORedis(getRedisConnectionOptions());
+export const redisClient: IORedis | null = isRedisEnabled
+  ? new IORedis(getRedisConnectionOptions())
+  : null;
 
-redisClient.on('connect', () => {
-  logger.info({ host: env.REDIS_HOST, port: env.REDIS_PORT }, 'Redis connected');
-});
+if (redisClient) {
+  redisClient.on('connect', () => {
+    logger.info({ host: env.REDIS_HOST, port: env.REDIS_PORT }, 'Redis connected');
+  });
 
-redisClient.on('error', (err) => {
-  logger.error({ err }, 'Redis connection error');
-});
+  redisClient.on('error', (err) => {
+    logger.error({ err }, 'Redis connection error');
+  });
+} else {
+  logger.warn('REDIS_ENABLED=false -> running without Redis/BullMQ connections');
+}
 
 export function createBullMQConnection(): IORedis {
   return new IORedis(getRedisConnectionOptions());
 }
 
 export async function closeRedis(): Promise<void> {
-  await redisClient.quit();
+  if (redisClient) {
+    await redisClient.quit();
+  }
 }

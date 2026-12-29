@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, XCircle, Trash2, FileText, Search, Plus } from 'lucide-react';
 import type { NavPage, PostItem } from '../types';
 import { apiRequest } from '../services/api';
@@ -8,6 +8,16 @@ import { StatusBadge } from '../components/StatusBadge';
 import { PlatformBadge } from '../components/PlatformBadge';
 import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
+
+interface PostLogRow {
+  id: string;
+  attemptNumber: number;
+  status: string;
+  message: string;
+  createdAt: string;
+  durationMs?: number | null;
+  socialAccount?: { platformType: string; accountName: string } | null;
+}
 
 export function PostsPage({
   selectedClientId,
@@ -21,28 +31,41 @@ export function PostsPage({
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [search, setSearch] = useState('');
-  const [logsModalPost, setLogsModalPost] = useState<{ post: PostItem; logs: any[] } | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [logsModalPost, setLogsModalPost] = useState<{ post: PostItem; logs: PostLogRow[] } | null>(null);
 
-  async function load() {
-    const params = new URLSearchParams({ limit: '50' });
-    if (selectedClientId) params.set('clientId', selectedClientId);
-    if (statusFilter) params.set('status', statusFilter);
-    if (search.trim()) params.set('search', search.trim());
-    const res = await apiRequest<PostItem[]>(`/posts?${params.toString()}`);
-    setPosts(res.data);
-  }
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const params = new URLSearchParams({ limit: '50' });
+      if (selectedClientId) params.set('clientId', selectedClientId);
+      if (statusFilter) params.set('status', statusFilter);
+      if (search.trim()) params.set('search', search.trim());
+      const res = await apiRequest<PostItem[]>(`/posts?${params.toString()}`);
+      setPosts(res.data || []);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load posts');
+    } finally {
+      setLoading(false);
+    }
+  }, [selectedClientId, statusFilter, search]);
 
   useEffect(() => {
-    load();
-  }, [selectedClientId, statusFilter]);
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function handleCancel(postId: string) {
     try {
       await apiRequest(`/posts/${postId}/cancel`, { method: 'POST' });
       notify('Scheduled post cancelled');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to cancel post', 'error');
     }
   }
 
@@ -51,8 +74,8 @@ export function PostsPage({
       await apiRequest(`/posts/${postId}/retry-failed`, { method: 'POST' });
       notify('Failed destinations queued for retry');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to retry post', 'error');
     }
   }
 
@@ -61,17 +84,17 @@ export function PostsPage({
       await apiRequest(`/posts/${postId}`, { method: 'DELETE' });
       notify('Post deleted');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to delete post', 'error');
     }
   }
 
   async function openLogs(post: PostItem) {
     try {
-      const res = await apiRequest<any[]>(`/posts/${post.id}/logs`);
+      const res = await apiRequest<PostLogRow[]>(`/posts/${post.id}/logs`);
       setLogsModalPost({ post, logs: res.data });
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to load logs', 'error');
     }
   }
 
@@ -115,7 +138,20 @@ export function PostsPage({
         )}
       </div>
 
+      {error && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+          {error}
+        </div>
+      )}
+
       <div className="rounded-2xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+        {loading ? (
+          <div className="py-12 text-center text-xs text-slate-400">Loading posts...</div>
+        ) : posts.length === 0 ? (
+          <div className="py-12 text-center text-xs text-slate-500">
+            No posts yet. Create a new Meta post to get started.
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -219,6 +255,7 @@ export function PostsPage({
             </tbody>
           </table>
         </div>
+        )}
       </div>
 
       {/* Publishing Logs Modal */}

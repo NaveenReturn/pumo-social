@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Folder, FolderPlus, Upload, Search, Trash2, Edit3, Image as ImageIcon, Film } from 'lucide-react';
 import type { ClientItem, MediaAsset, MediaFolder } from '../types';
 import { apiRequest } from '../services/api';
@@ -17,7 +17,8 @@ export function MediaLibraryPage({
 }) {
   const { can } = useAuth();
   const { notify } = useToast();
-  const [clientId, setClientId] = useState(selectedClientId || clients[0]?.id || '');
+  const [manualClientId, setManualClientId] = useState('');
+  const clientId = selectedClientId || manualClientId || clients[0]?.id || '';
   const [folders, setFolders] = useState<MediaFolder[]>([]);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [activeFolderId, setActiveFolderId] = useState<string>('');
@@ -27,11 +28,7 @@ export function MediaLibraryPage({
   const [renameTarget, setRenameTarget] = useState<MediaAsset | null>(null);
   const [renameValue, setRenameValue] = useState('');
 
-  useEffect(() => {
-    if (selectedClientId) setClientId(selectedClientId);
-  }, [selectedClientId]);
-
-  async function load() {
+  const load = useCallback(async () => {
     if (!clientId) return;
     const params = new URLSearchParams({ clientId, limit: '60' });
     if (activeFolderId) params.set('folderId', activeFolderId);
@@ -43,11 +40,14 @@ export function MediaLibraryPage({
     ]);
     setFolders(fRes.data);
     setAssets(aRes.data);
-  }
+  }, [clientId, activeFolderId, search]);
 
   useEffect(() => {
-    load();
-  }, [clientId, activeFolderId]);
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [load]);
 
   async function handleCreateFolder(e: React.FormEvent) {
     e.preventDefault();
@@ -60,8 +60,8 @@ export function MediaLibraryPage({
       setNewFolderName('');
       notify('Folder created');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to create folder', 'error');
     }
   }
 
@@ -76,8 +76,8 @@ export function MediaLibraryPage({
       await apiRequest('/media/upload', { method: 'POST', body: formData });
       notify('Media file uploaded');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to upload media', 'error');
     }
   }
 
@@ -92,8 +92,8 @@ export function MediaLibraryPage({
       setRenameTarget(null);
       notify('File renamed');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to rename media', 'error');
     }
   }
 
@@ -102,8 +102,8 @@ export function MediaLibraryPage({
       await apiRequest(`/media/${assetId}`, { method: 'DELETE' });
       notify('Media asset deleted');
       await load();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to delete media', 'error');
     }
   }
 
@@ -118,7 +118,7 @@ export function MediaLibraryPage({
           <select
             value={clientId}
             onChange={(e) => {
-              setClientId(e.target.value);
+              setManualClientId(e.target.value);
               setActiveFolderId('');
             }}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"

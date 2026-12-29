@@ -1,6 +1,7 @@
 import { Router } from 'express';
+import { RoleCode } from '@prisma/client';
 import { authenticate } from '../../middleware/auth.middleware';
-import { requirePermissions } from '../../middleware/rbac.middleware';
+import { requirePermissions, requireRoles } from '../../middleware/rbac.middleware';
 import { enforceClientScope } from '../../middleware/clientScope.middleware';
 import { validate } from '../../middleware/validate.middleware';
 import * as controller from './clients.controller';
@@ -10,7 +11,7 @@ const router = Router();
 router.use(authenticate);
 
 router.get('/', requirePermissions('clients:read'), controller.list);
-router.post('/', requirePermissions('clients:write'), validate(schema.createClientSchema), controller.create);
+router.post('/', requireRoles(RoleCode.SUPER_ADMIN), validate(schema.createClientSchema), controller.create);
 
 router.get(
   '/:clientId',
@@ -20,20 +21,20 @@ router.get(
 );
 router.patch(
   '/:clientId',
-  requirePermissions('clients:write'),
+  requireRoles(RoleCode.SUPER_ADMIN),
   enforceClientScope('params', 'clientId'),
   validate(schema.updateClientSchema),
   controller.update
 );
 router.patch(
   '/:clientId/deactivate',
-  requirePermissions('clients:write'),
+  requireRoles(RoleCode.SUPER_ADMIN),
   enforceClientScope('params', 'clientId'),
   controller.deactivate
 );
 router.patch(
   '/:clientId/activate',
-  requirePermissions('clients:write'),
+  requireRoles(RoleCode.SUPER_ADMIN),
   enforceClientScope('params', 'clientId'),
   controller.activate
 );

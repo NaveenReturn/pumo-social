@@ -10,6 +10,20 @@ import { Modal } from '../components/Modal';
 import { HintAbbr } from '../components/HintAbbr';
 import { getBranchLocation } from '../utils/branchLocation';
 
+interface ClientDetail extends ClientItem {
+  socialAccounts?: Array<{
+    id: string;
+    platformType: 'FACEBOOK' | 'INSTAGRAM' | 'LINKEDIN';
+    accountName: string;
+    connectionStatus: string;
+  }>;
+  clientUsers?: Array<{
+    id: string;
+    accessLevel: string;
+    user: { firstName: string; lastName: string; email: string };
+  }>;
+}
+
 export function ClientsPage({
   clients,
   clientsLoading,
@@ -19,12 +33,13 @@ export function ClientsPage({
   clientsLoading: boolean;
   onRefresh: () => Promise<void>;
 }) {
-  const { can } = useAuth();
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === 'SUPER_ADMIN';
   const { notify } = useToast();
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<ClientItem | null>(null);
-  const [detailClient, setDetailClient] = useState<any>(null);
+  const [detailClient, setDetailClient] = useState<ClientDetail | null>(null);
 
   // Form state
   const [name, setName] = useState('');
@@ -88,10 +103,10 @@ export function ClientsPage({
 
   async function openDetail(clientId: string) {
     try {
-      const res = await apiRequest(`/clients/${clientId}`);
+      const res = await apiRequest<ClientDetail>(`/clients/${clientId}`);
       setDetailClient(res.data);
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to load branch details', 'error');
     }
   }
 
@@ -125,8 +140,8 @@ export function ClientsPage({
       }
       setModalOpen(false);
       await onRefresh();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to save branch', 'error');
     }
   }
 
@@ -136,8 +151,8 @@ export function ClientsPage({
       await apiRequest(`/clients/${client.id}/${action}`, { method: 'PATCH' });
       notify(`Branch ${client.isActive ? 'deactivated' : 'activated'}`);
       await onRefresh();
-    } catch (err: any) {
-      notify(err.message, 'error');
+    } catch (err: unknown) {
+      notify(err instanceof Error ? err.message : 'Failed to update branch status', 'error');
     }
   }
 
@@ -154,8 +169,8 @@ export function ClientsPage({
             className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm focus:border-indigo-500 focus:outline-none"
           />
         </div>
-        {can('clients:write') && (
-          <HintAbbr title="Create a branch workspace with a unique branch ID">
+        {isSuperAdmin && (
+          <HintAbbr title="Super Admin only: Create a branch workspace with a unique branch ID">
             <button
               onClick={openCreate}
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700"
@@ -189,7 +204,15 @@ export function ClientsPage({
                 </div>
               </div>
             ))
-          : filtered.map((c) => (
+          : filtered.length === 0
+            ? (
+                <div className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
+                  {clients.length === 0
+                    ? 'No branches created yet. Click "Add New Branch" to create your first workspace.'
+                    : 'No branches match your search.'}
+                </div>
+              )
+            : filtered.map((c) => (
           <div
             key={c.id}
             className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs transition hover:border-indigo-200 hover:shadow-md"
@@ -264,7 +287,7 @@ export function ClientsPage({
                   <Eye className="h-3.5 w-3.5" /> View Profile
                 </button>
               </HintAbbr>
-              {can('clients:write') && (
+              {isSuperAdmin && (
                 <div className="flex items-center gap-1.5">
                   <HintAbbr title="Edit branch name, industry, timezone, approval requirement, or contact info">
                     <button
@@ -443,7 +466,7 @@ export function ClientsPage({
                 Connected Social Accounts ({detailClient.socialAccounts?.length || 0})
               </h4>
               <div className="space-y-2">
-                {detailClient.socialAccounts?.map((acc: any) => (
+                {detailClient.socialAccounts?.map((acc) => (
                   <div
                     key={acc.id}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2.5"
@@ -463,7 +486,7 @@ export function ClientsPage({
                 Assigned Team Members ({detailClient.clientUsers?.length || 0})
               </h4>
               <div className="space-y-2">
-                {detailClient.clientUsers?.map((m: any) => (
+                {detailClient.clientUsers?.map((m) => (
                   <div
                     key={m.id}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2"

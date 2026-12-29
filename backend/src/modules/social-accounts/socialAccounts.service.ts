@@ -1,10 +1,11 @@
-import { ConnectionStatus, NotificationType, PlatformType, Prisma } from '@prisma/client';
+import { ConnectionStatus, NotificationType, PlatformType, Prisma, SocialAccountType } from '@prisma/client';
+import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { PLATFORM_SPECS } from '../../config/platforms';
 import { AuthenticatedUser } from '../../types/express';
 import { assertClientAccess, getAccessibleClientIds } from '../../middleware/clientScope.middleware';
 import { encryptSecret, decryptSecret, generateRandomToken } from '../../utils/crypto';
-import { BadRequestError, NotFoundError } from '../../utils/errors';
+import { BadRequestError, NotFoundError, ServiceUnavailableError } from '../../utils/errors';
 import { getAllPlatformStatuses, getPlatformService } from '../../services/platforms';
 import { recordAuditLog } from '../../services/audit.service';
 import { enqueueNotification } from '../../queues';
@@ -19,9 +20,14 @@ export function parsePlatformParam(raw: string): PlatformType {
 
 export function getPlatformsMetadata() {
   const statuses = new Map(getAllPlatformStatuses().map((s) => [s.platform, s.configured]));
+  const metaTokenConfigured = Boolean(env.META_ACCESS_TOKEN?.trim());
   return Object.values(PLATFORM_SPECS).map((spec) => ({
     ...spec,
     configured: statuses.get(spec.code) ?? false,
+    envTokenConfigured:
+      spec.code === PlatformType.FACEBOOK || spec.code === PlatformType.INSTAGRAM
+        ? metaTokenConfigured
+        : false,
   }));
 }
 
@@ -210,6 +216,237 @@ export async function completeOAuthCallback(params: {
     clientId: oauthState.clientId,
     redirectUrl: oauthState.redirectUrl,
     connectedAccounts,
+  };
+}
+
+export async function syncMetaAccountsFromEnvToken(user: AuthenticatedUser, clientId: string) {
+  await assertClientAccess(user, clientId);
+
+  const rawToken = env.META_ACCESS_TOKEN?.trim();
+  if (!rawToken) {
+    throw new ServiceUnavailableError(
+      'META_ACCESS_TOKEN is not configured in backend .env',
+      undefined,
+      'META_TOKEN_NOT_CONFIGURED'
+    );
+  }
+
+  const graphBase = `https://graph.facebook.com/${env.META_GRAPH_API_VERSION}`;
+
+  // Automatically upgrade a short-lived User Access Token to a long-lived token (~60 days)
+  // so derived Page Access Tokens do not expire after 1-2 hours.
+  let accessToken = rawToken;
+  if (env.META_APP_ID && env.META_APP_SECRET) {
+    try {
+      const exchangeUrl = new URL(`${graphBase}/oauth/access_token`);
+      exchangeUrl.searchParams.set('grant_type', 'fb_exchange_token');
+      exchangeUrl.searchParams.set('client_id', env.META_APP_ID);
+      exchangeUrl.searchParams.set('client_secret', env.META_APP_SECRET);
+      exchangeUrl.searchParams.set('fb_exchange_token', rawToken);
+      const exchangeRes = await fetch(exchangeUrl.toString());
+      const exchangeJson = (await exchangeRes.json().catch(() => ({}))) as {
+        access_token?: string;
+      };
+      if (exchangeRes.ok && exchangeJson.access_token) {
+        accessToken = exchangeJson.access_token;
+      }
+    } catch {
+      // Fall back to configured token if exchange fails
+    }
+  }
+
+  const pagesUrl = new URL(`${graphBase}/me/accounts`);
+  pagesUrl.searchParams.set(
+    'fields',
+    'id,name,username,link,picture{url},access_token,tasks,category,instagram_business_account{id,username,name,profile_picture_url,followers_count}'
+  );
+  pagesUrl.searchParams.set('access_token', accessToken);
+
+  const res = await fetch(pagesUrl.toString());
+  const json = (await res.json().catch(() => ({}))) as {
+    data?: Array<Record<string, any>>;
+    error?: { message?: string; code?: number };
+  };
+
+  if (!res.ok || json.error) {
+    throw new BadRequestError(
+      json.error?.message || `Meta Graph API returned HTTP ${res.status}`
+    );
+  }
+
+  const pages = Array.isArray(json.data) ? json.data : [];
+  if (pages.length === 0) {
+    throw new BadRequestError(
+      'No Facebook Pages were returned for the configured META_ACCESS_TOKEN.'
+    );
+  }
+
+  const [fbPlatform, igPlatform] = await Promise.all([
+    prisma.socialPlatform.findUnique({ where: { code: PlatformType.FACEBOOK } }),
+    prisma.socialPlatform.findUnique({ where: { code: PlatformType.INSTAGRAM } }),
+  ]);
+
+  if (!fbPlatform) {
+    throw new BadRequestError('Platform FACEBOOK is not seeded in social_platforms');
+  }
+
+  const connectedAccounts = [];
+  for (const page of pages) {
+    const tasks: string[] = Array.isArray(page.tasks) ? page.tasks : [];
+    const pageToken = page.access_token ? String(page.access_token) : '';
+    const eligible =
+      Boolean(pageToken) &&
+      (tasks.length === 0 || tasks.includes('CREATE_CONTENT') || tasks.includes('MANAGE'));
+
+    if (!eligible) continue;
+
+    const fbAccount = await prisma.socialAccount.upsert({
+      where: {
+        clientId_platformType_externalAccountId: {
+          clientId,
+          platformType: PlatformType.FACEBOOK,
+          externalAccountId: String(page.id),
+        },
+      },
+      update: {
+        accountType: SocialAccountType.FACEBOOK_PAGE,
+        accountName: String(page.name),
+        username: page.username ? String(page.username) : null,
+        profileUrl: page.link ? String(page.link) : `https://www.facebook.com/${page.id}`,
+        avatarUrl: page.picture?.data?.url ?? null,
+        encryptedAccessToken: encryptSecret(pageToken),
+        encryptedRefreshToken: null,
+        tokenExpiresAt: null,
+        scopes: PLATFORM_SPECS[PlatformType.FACEBOOK].requiredScopes as Prisma.InputJsonValue,
+        connectionStatus: ConnectionStatus.CONNECTED,
+        lastError: null,
+        lastSyncedAt: new Date(),
+        connectedById: user.id,
+        metadata: {
+          category: page.category ?? null,
+          tasks,
+          source: 'env_token',
+        } as Prisma.InputJsonValue,
+      },
+      create: {
+        clientId,
+        platformId: fbPlatform.id,
+        platformType: PlatformType.FACEBOOK,
+        accountType: SocialAccountType.FACEBOOK_PAGE,
+        externalAccountId: String(page.id),
+        accountName: String(page.name),
+        username: page.username ? String(page.username) : null,
+        profileUrl: page.link ? String(page.link) : `https://www.facebook.com/${page.id}`,
+        avatarUrl: page.picture?.data?.url ?? null,
+        encryptedAccessToken: encryptSecret(pageToken),
+        encryptedRefreshToken: null,
+        tokenExpiresAt: null,
+        scopes: PLATFORM_SPECS[PlatformType.FACEBOOK].requiredScopes as Prisma.InputJsonValue,
+        connectionStatus: ConnectionStatus.CONNECTED,
+        lastSyncedAt: new Date(),
+        connectedById: user.id,
+        metadata: {
+          category: page.category ?? null,
+          tasks,
+          source: 'env_token',
+        } as Prisma.InputJsonValue,
+      },
+      select: {
+        id: true,
+        clientId: true,
+        platformType: true,
+        accountType: true,
+        externalAccountId: true,
+        accountName: true,
+        username: true,
+        connectionStatus: true,
+        tokenExpiresAt: true,
+      },
+    });
+    connectedAccounts.push(fbAccount);
+
+    const ig = page.instagram_business_account;
+    if (ig?.id && igPlatform) {
+      const igAccount = await prisma.socialAccount.upsert({
+        where: {
+          clientId_platformType_externalAccountId: {
+            clientId,
+            platformType: PlatformType.INSTAGRAM,
+            externalAccountId: String(ig.id),
+          },
+        },
+        update: {
+          accountType: SocialAccountType.INSTAGRAM_BUSINESS,
+          accountName: String(ig.name || ig.username || `Instagram ${ig.id}`),
+          username: ig.username ? String(ig.username) : null,
+          profileUrl: ig.username ? `https://www.instagram.com/${ig.username}/` : null,
+          avatarUrl: ig.profile_picture_url ?? null,
+          encryptedAccessToken: encryptSecret(accessToken),
+          encryptedRefreshToken: null,
+          tokenExpiresAt: null,
+          scopes: PLATFORM_SPECS[PlatformType.INSTAGRAM].requiredScopes as Prisma.InputJsonValue,
+          connectionStatus: ConnectionStatus.CONNECTED,
+          lastError: null,
+          lastSyncedAt: new Date(),
+          connectedById: user.id,
+          metadata: {
+            linkedFacebookPageId: page.id,
+            linkedFacebookPageName: page.name,
+            followersCount: ig.followers_count ?? null,
+            source: 'env_token',
+          } as Prisma.InputJsonValue,
+        },
+        create: {
+          clientId,
+          platformId: igPlatform.id,
+          platformType: PlatformType.INSTAGRAM,
+          accountType: SocialAccountType.INSTAGRAM_BUSINESS,
+          externalAccountId: String(ig.id),
+          accountName: String(ig.name || ig.username || `Instagram ${ig.id}`),
+          username: ig.username ? String(ig.username) : null,
+          profileUrl: ig.username ? `https://www.instagram.com/${ig.username}/` : null,
+          avatarUrl: ig.profile_picture_url ?? null,
+          encryptedAccessToken: encryptSecret(accessToken),
+          encryptedRefreshToken: null,
+          tokenExpiresAt: null,
+          scopes: PLATFORM_SPECS[PlatformType.INSTAGRAM].requiredScopes as Prisma.InputJsonValue,
+          connectionStatus: ConnectionStatus.CONNECTED,
+          lastSyncedAt: new Date(),
+          connectedById: user.id,
+          metadata: {
+            linkedFacebookPageId: page.id,
+            linkedFacebookPageName: page.name,
+            followersCount: ig.followers_count ?? null,
+            source: 'env_token',
+          } as Prisma.InputJsonValue,
+        },
+        select: {
+          id: true,
+          clientId: true,
+          platformType: true,
+          accountType: true,
+          externalAccountId: true,
+          accountName: true,
+          username: true,
+          connectionStatus: true,
+          tokenExpiresAt: true,
+        },
+      });
+      connectedAccounts.push(igAccount);
+    }
+  }
+
+  await recordAuditLog({
+    userId: user.id,
+    clientId,
+    action: 'social_account.meta_env_synced',
+    resourceType: 'social_account',
+    metadata: { count: connectedAccounts.length },
+  });
+
+  return {
+    connectedAccounts,
+    hasInstagramLinked: connectedAccounts.some((a) => a.platformType === PlatformType.INSTAGRAM),
   };
 }
 

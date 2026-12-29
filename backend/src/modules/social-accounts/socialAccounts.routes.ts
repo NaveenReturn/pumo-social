@@ -15,6 +15,12 @@ router.use(authenticate);
 router.get('/platforms', requirePermissions('social_accounts:read'), controller.getPlatforms);
 router.get('/', requirePermissions('social_accounts:read'), controller.list);
 router.post(
+  '/meta/sync-env-token',
+  requirePermissions('social_accounts:manage'),
+  validate(schema.syncMetaEnvTokenSchema),
+  controller.syncMetaEnvToken
+);
+router.post(
   '/oauth/:platform/init',
   requirePermissions('social_accounts:manage'),
   validate(schema.initOAuthSchema),
